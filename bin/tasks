@@ -2326,7 +2326,17 @@ def _workdays_between(start_date: date, end_date: date, holidays: set) -> int:
 
 
 def _unfilled_work_entries(data: dict, month: str, through: str) -> list:
-    workdays = data["meta"].get(f"workdays_{month}", [])
+    workdays = data["meta"].get(f"workdays_{month}")
+    if workdays is None:
+        year, mon = map(int, month.split("-"))
+        current = date(year, mon, 1)
+        holidays = set(data["meta"].get(f"holidays_{month}", []))
+        workdays = []
+        while current.month == mon:
+            day = current.isoformat()
+            if current.weekday() < 5 and day not in holidays:
+                workdays.append(day)
+            current += timedelta(days=1)
     unfilled = []
     for d in workdays:
         if d > through:

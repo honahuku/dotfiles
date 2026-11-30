@@ -18,6 +18,7 @@ packages:
     - name: grafana/k6@v2.4.0
     - name: derailed/k9s@v0.51.0
     - name: kubernetes/kubernetes/kubectl@v1.37.2
+    - name: open-policy-agent/opa@v1.22.4
     - name: evilmartians/lefthook@v2.2.2
     - name: carvel-dev/vendir@v0.47.0
     - name: trufflesecurity/trufflehog@v3.100.0
