@@ -3,11 +3,25 @@ description = "Linuxの設定とツールを導入し、共通指示・スキル
 tools = { "github:aquaproj/aqua" = "2.65.0" }
 confirm = { message = "スキルと設定を配置し、管理対象ツールを導入します。", default = "no" }
 run = [
+  { task = "setup:system-dependencies" },
   "mise -C {{ env.HOME | quote }} install",
   "aqua -c {{ config_root | quote }}/aqua.yaml install",
   { task = "setup:files" },
 ]
 depends_post = ["skill-creator:dependencies"]
+
+["setup:system-dependencies"]
+description = "シェル設定に必要なOS依存を導入する"
+run = '''
+if command -v apt-get >/dev/null; then
+  sudo apt-get install -y --no-install-recommends --no-upgrade libglib2.0-bin
+elif command -v pacman >/dev/null; then
+  sudo pacman -S --needed --noconfirm glib2
+else
+  printf '%s\n' '対応するOSパッケージマネージャーが見つかりません。' >&2
+  exit 1
+fi
+'''
 
 ["skill-creator:dependencies"]
 description = "skill-creatorの検証用Python環境をロックファイルから準備する"
