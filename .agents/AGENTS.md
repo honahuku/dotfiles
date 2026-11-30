@@ -22,7 +22,7 @@
 - ツールは目的に合うものを選び、書き捨てスクリプトの作成・実行前に`check-command-policy`の「汎用プログラミング言語・スクリプト」を確認する。汎用言語・パッケージ実行ツール・シェルインタプリタ・実行権限の変更は、コマンド名だけを理由に禁止しない。内容・入力・対象・副作用と可逆性を確認する。
 - サンドボックスの制約で許可済みコマンドが失敗した場合は、`check-command-policy`の「サンドボックス外での再実行」に従う。Git・Lefthook・TruffleHogはサンドボックス外での実行を明示許可済み。その他のコマンドは実行前に本人の許可を得る。
 - メッセージ送信、Git管理外のファイルや外部サービス上のページ・ファイルの作成・編集・削除の前は、`review-output`の`references/output-policy.md`「送信・変更の承認」を読む。Git管理ファイルの変更とGit操作は`apply-git-strategy`に従う。
-- `git rebase`などの履歴改変は、通常のrevertで戻せないため、対象と方法を示して明示許可を得る。作業場所は既存のcheckoutを使い、本人の明示指示または別セッションとの編集競合がある場合に限りworktreeを使う。詳細は`apply-git-strategy`に従う。
+- `git rebase`などの履歴改変は、通常のrevertで戻せないため、対象と方法を示して明示許可を得る。作業場所は既存のcheckoutを使い、新しいworktreeは本人の明示指示がある場合だけ作成する。詳細は`apply-git-strategy`に従う。
 - 読み取りを含むGit操作の前に`apply-git-strategy`を使い、`~/.agents/skills/apply-git-strategy/references/git-policy.md`の「Git操作の許可範囲」と実行条件を確認する。依頼範囲内の追跡変更は実行し、共有履歴の改変・強制操作・依頼範囲外の変更は明示許可を得る。
 - `honahuku/feed-subscriber`のPRを`main`へマージした後は、最新mainからバイナリをビルドして`/usr/local/bin/feed-subscriber`へ配置し、`feed-subscriber.service`を再起動して状態と起動ログを確認する。
 - TruffleHogのエラー時は回避を試さず停止する。出力の詳細を確認して本人へ報告し、確認が届くまで作業を続けない。
