@@ -39,6 +39,20 @@ def isolated_trash(tmp_path):
     return run, home, data_home
 
 
+@pytest.mark.parametrize("option", ["-h", "--help"])
+def test_help_explains_listing_and_restoring_without_removing_files(isolated_trash, option):
+    run, home, _ = isolated_trash
+    source = home / "file"
+    source.write_text("content", encoding="utf-8")
+
+    result = run(option, source)
+
+    assert result.returncode == 0
+    assert "gio trash --list" in result.stdout
+    assert "gio trash --restore" in result.stdout
+    assert source.read_text(encoding="utf-8") == "content"
+
+
 @pytest.mark.skipif(shutil.which("gio") is None, reason="gio is required")
 def test_trash_uses_xdg_layout_and_records_original_path(isolated_trash):
     run, home, data_home = isolated_trash
