@@ -15,11 +15,6 @@ trash() {
   local end_of_opts=0
   local arg f answer
 
-  if ! command -v gio >/dev/null 2>&1; then
-    echo "trash: gio is required to use the XDG Trash." >&2
-    return 127
-  fi
-
   for arg in "$@"; do
     if [[ $end_of_opts -eq 1 ]]; then
       files+=("$arg")
@@ -27,6 +22,15 @@ trash() {
     fi
     case "$arg" in
     --) end_of_opts=1 ;;
+    -h | --help)
+      printf '%s\n' \
+        '使用方法: rm [-firdvR] [--] ファイル...' \
+        'ファイルをゴミ箱へ移動します。' \
+        '一覧: gio trash --list' \
+        "復元: gio trash --restore 'trash:///ファイル名'" \
+        '一覧の URI を指定すると、削除前の場所へ復元します。'
+      return 0
+      ;;
     --force) force=1 ;;
     --recursive) recursive=1 ;;
     --dir) dir_mode=1 ;;
@@ -58,6 +62,11 @@ trash() {
     *) files+=("$arg") ;;
     esac
   done
+
+  if ! command -v gio >/dev/null 2>&1; then
+    echo "trash: gio is required to use the XDG Trash." >&2
+    return 127
+  fi
 
   if [[ ${#files[@]} -eq 0 ]]; then
     echo "trash: missing operand" >&2
