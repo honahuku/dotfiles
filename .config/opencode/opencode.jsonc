@@ -3,9 +3,6 @@
   "shell": "/bin/bash",
   "model": "openai/gpt-6-luna",
   "skills": ["~/.agents/skills"],
-  "policies": [
-    { "action": "provider.use", "resource": "opencode", "effect": "deny" }
-  ],
   "permissions": [
     { "action": "skill", "resource": "*", "effect": "allow" }
   ],
