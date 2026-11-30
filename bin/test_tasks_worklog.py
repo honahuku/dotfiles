@@ -240,6 +240,22 @@ def test_work_unfilled_entries(tasks, capsys):
     assert "2026-06-08" not in statuses  # 必要項目をすべて入力済み
 
 
+def test_unfilled_entries_without_workdays_uses_weekdays_and_holidays(tasks, capsys):
+    tasks.run("meta", "set", "holidays_2026-06", '["2026-06-02"]')
+    tasks.run("work", "set", "--date", "2026-06-01", "--segment", "09:00")
+    capsys.readouterr()
+    tasks.run(
+        "work", "show", "unfilled-entries", "--month", "2026-06", "--through", "2026-06-07"
+    )
+    entries = json.loads(capsys.readouterr().out)["unfilled_entries"]
+    assert entries == [
+        {"date": "2026-06-01", "status": "start_only", "start": "09:00"},
+        {"date": "2026-06-03", "status": "missing"},
+        {"date": "2026-06-04", "status": "missing"},
+        {"date": "2026-06-05", "status": "missing"},
+    ]
+
+
 def test_work_summary_behind_pace(tasks, capsys, monkeypatch):
     monkeypatch.setattr(tasks.module, "date", _frozen_date(2026, 6, 15))
     tasks.run("meta", "set", "target_hours_2026-06", "160")
