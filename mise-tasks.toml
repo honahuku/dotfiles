@@ -45,7 +45,7 @@ vars.target = "{{ env.DOTFILES_SKILLS_TARGET | default(value=env.HOME ~ '/.agent
 run = [
   "git diff --exit-code HEAD -- .agents/skills",
   '''test -z "$(git ls-files --others --exclude-standard -- .agents/skills)"''',
-  "aqua -c {{ config_root | quote }}/aqua.yaml exec -- vendir sync --locked",
+  "aqua -c {{ config_root | quote }}/aqua.yaml exec -- vendir sync",
   "mise dot status {{ vars.target | quote }}",
   "mise dot diff {{ vars.target | quote }}",
   "mise dot apply --dry-run {{ vars.target | quote }}",
