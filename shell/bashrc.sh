@@ -61,6 +61,14 @@ shopt -s checkwinsize
 shopt -s cdable_vars
 export dt="$HOME/git/honahuku/dotfiles"
 
+cdvars() {
+  local name value
+  while IFS= read -r name; do
+    value=${!name-}
+    [[ -d "$value" ]] && printf '%-8s %s\n' "$name" "$value"
+  done < <(compgen -v | sort)
+}
+
 # 必要に応じてglobstar、lesspipe、GCCの色付き診断を有効にする。
 # shopt -s globstar
 # [[ -x /usr/bin/lesspipe ]] && eval "$(SHELL=/bin/sh lesspipe)"
