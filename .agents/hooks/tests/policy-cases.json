@@ -426,6 +426,16 @@
     "expected": "allow"
   },
   {
+    "name": "branch-with-remote-base",
+    "input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git branch fix-example origin/main"
+      }
+    },
+    "expected": "allow"
+  },
+  {
     "name": "git-status",
     "input": {
       "tool_name": "Bash",
