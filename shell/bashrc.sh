@@ -61,17 +61,6 @@ shopt -s checkwinsize
 shopt -s cdable_vars
 export dt="$HOME/git/honahuku/dotfiles"
 
-cdvars() {
-  local -a _cdvars_names
-  mapfile -t _cdvars_names < <(compgen -v | sort)
-  local name value
-  for name in "${_cdvars_names[@]}"; do
-    [[ "$name" =~ ^[a-z][a-z0-9_]*$ ]] || continue
-    value=${!name-}
-    [[ -d "$value" ]] && printf '%-8s %s\n' "$name" "$value"
-  done
-}
-
 # 必要に応じてglobstar、lesspipe、GCCの色付き診断を有効にする。
 # shopt -s globstar
 # [[ -x /usr/bin/lesspipe ]] && eval "$(SHELL=/bin/sh lesspipe)"
@@ -175,44 +164,18 @@ if command -v aqua &>/dev/null; then
   eval "$(aqua completion bash)"
 fi
 
-source "${BASH_SOURCE[0]%/*}/trash.sh"
+for function_file in "${BASH_SOURCE[0]%/*}/functions"/*.sh; do
+  . "$function_file"
+done
+unset function_file
 
-# ECRにログインし、以降のDockerコマンドにも専用設定を使う。
-# 引数: ECRレジストリ、任意のAWS profile。失敗時は環境変数を変えない。
-ecrlogin() {
-  if [[ $# -lt 1 || $# -gt 2 || ($# -eq 2 && -z "$2") ]]; then
-    printf '使い方: ecrlogin <ECRレジストリ> [profile]\n' >&2
-    return 2
-  fi
-
-  local registry="$1"
-  local registry_pattern='^[0-9]{12}\.dkr\.ecr\.([a-z0-9-]+)\.amazonaws\.com(\.cn)?$'
-  if [[ ! "$registry" =~ $registry_pattern ]]; then
-    printf 'ECRのレジストリホスト名を指定してください。\n' >&2
-    return 2
-  fi
-  local region="${BASH_REMATCH[1]}"
-  local -a profile_args=()
-  if [[ -n "${2:-}" ]]; then
-    profile_args=(--profile "$2")
-  fi
-
-  # 別OS用の認証ヘルパーや既存ディレクトリの権限を引き継がない。
-  local docker_config
-  docker_config="$(mktemp -d "${TMPDIR:-/tmp}/docker-ecr.XXXXXXXX")" || return
-  if (
-    set -o pipefail
-    umask 077
-    AWS_PAGER='' AWS_CLI_AUTO_PROMPT=off \
-      aws "${profile_args[@]}" --region "$region" \
-      --no-cli-pager --no-cli-auto-prompt ecr get-login-password |
-      docker --config "$docker_config" login \
-        --username AWS --password-stdin "$registry"
-  ); then
-    export DOCKER_CONFIG="$docker_config"
-  else
-    return "$?"
-  fi
+fns() {
+  shopt -s extdebug
+  for function_name in $(declare -F | awk '$3 !~ /^_/ {print $3}'); do
+    declare -F "$function_name"
+  done |
+    awk '$3 ~ /(^|\/)shell\/functions\// {print $1}'
+  unset function_name
 }
 
 for kubectx_completion in \
