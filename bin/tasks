@@ -1984,12 +1984,21 @@ def _today_plan(
         plan["remaining_work_minutes"] = None
         return plan
 
+    planned_end = (
+        today_entry.get("end") if today_entry and today_entry.get("planned") else None
+    )
+    planned_end_min = _time_to_minutes(planned_end) if planned_end else None
+    if planned_end_min is not None and planned_end_min < clock_out_min:
+        clock_out_min = planned_end_min
+        plan["planned_end_capped"] = True
+
     # 6. フレキシブルタイム終了（会社規定の絶対上限）。これを超える勤務は
     # 認められないため、他の補正結果に関わらず最後にここで切り下げる。
     flex_end = _time_to_minutes(_work_rule(meta, "flex_time_end"))
     if clock_out_min > flex_end:
         clock_out_min = flex_end
         plan["flex_time_capped"] = True
+        plan.pop("planned_end_capped", None)
 
     work_end_min = clock_out_min - wind_down
     plan["clock_out_estimate"] = _minutes_to_time(clock_out_min)
@@ -2326,7 +2335,17 @@ def _workdays_between(start_date: date, end_date: date, holidays: set) -> int:
 
 
 def _unfilled_work_entries(data: dict, month: str, through: str) -> list:
-    workdays = data["meta"].get(f"workdays_{month}", [])
+    workdays = data["meta"].get(f"workdays_{month}")
+    if workdays is None:
+        year, mon = map(int, month.split("-"))
+        current = date(year, mon, 1)
+        holidays = set(data["meta"].get(f"holidays_{month}", []))
+        workdays = []
+        while current.month == mon:
+            day = current.isoformat()
+            if current.weekday() < 5 and day not in holidays:
+                workdays.append(day)
+            current += timedelta(days=1)
     unfilled = []
     for d in workdays:
         if d > through:
@@ -2468,7 +2487,7 @@ def cmd_work_summary(args) -> None:
         month_buffer = _work_rule(meta, "month_buffer_hours")
         elapsed_days = _workdays_between(month_first, today, holidays)
         ideal_cumul = elapsed_days * daily_norma + month_buffer
-        today_done = bool(today_entry.get("end"))
+        today_done = bool(today_entry.get("end")) and not today_entry.get("planned")
         actual_cumul = cumulative if today_done else cumulative + (today_target or 0)
         pace_diff = round(actual_cumul - ideal_cumul, 2)
 

@@ -61,14 +61,6 @@ directories:
     path: .
   path: .agents/skills/aws-billing-and-cost-management
 - contents:
-  - configDigest: e2dead716efb0bc4e762feb202f4cccad16a6490ae32304c8f8cf0408e64b071
-    git:
-      commitTitle: 'feat(aws-startup-advisor): add claude-apps-to-bedrock skill for
-        moving Claude Desktop and Claude Code to Bedrock (#690)...'
-      sha: 947a491774eed33d2a117bbecea50debc6ac1a20
-    path: .
-  path: .agents/skills/aws-blocks
-- contents:
   - configDigest: 68d7f459f3abc7cc30466dd37d0dd8ebd33cf48cf69fed61824563eee3ef3681
     git:
       commitTitle: 'feat(aws-startup-advisor): add claude-apps-to-bedrock skill for

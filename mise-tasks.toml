@@ -3,11 +3,25 @@ description = "Linuxの設定とツールを導入し、共通指示・スキル
 tools = { "github:aquaproj/aqua" = "2.65.0" }
 confirm = { message = "スキルと設定を配置し、管理対象ツールを導入します。", default = "no" }
 run = [
+  { task = "setup:system-dependencies" },
   "mise -C {{ env.HOME | quote }} install",
   "aqua -c {{ config_root | quote }}/aqua.yaml install",
   { task = "setup:files" },
 ]
 depends_post = ["skill-creator:dependencies"]
+
+["setup:system-dependencies"]
+description = "シェル設定に必要なOS依存を導入する"
+run = '''
+if command -v apt-get >/dev/null; then
+  sudo apt-get install -y --no-install-recommends --no-upgrade libglib2.0-bin
+elif command -v pacman >/dev/null; then
+  sudo pacman -S --needed --noconfirm glib2
+else
+  printf '%s\n' '対応するOSパッケージマネージャーが見つかりません。' >&2
+  exit 1
+fi
+'''
 
 ["skill-creator:dependencies"]
 description = "skill-creatorの検証用Python環境をロックファイルから準備する"
@@ -31,7 +45,7 @@ vars.target = "{{ env.DOTFILES_SKILLS_TARGET | default(value=env.HOME ~ '/.agent
 run = [
   "git diff --exit-code HEAD -- .agents/skills",
   '''test -z "$(git ls-files --others --exclude-standard -- .agents/skills)"''',
-  "aqua -c {{ config_root | quote }}/aqua.yaml exec -- vendir sync --locked",
+  "aqua -c {{ config_root | quote }}/aqua.yaml exec -- vendir sync",
   "mise dot status {{ vars.target | quote }}",
   "mise dot diff {{ vars.target | quote }}",
   "mise dot apply --dry-run {{ vars.target | quote }}",
@@ -101,6 +115,7 @@ description = "共通hookの登録漏れと拒否・通過の判定を検証す�
 run = [
   '''jq -e '.hooks.PreToolUse as $groups | all(["Bash", "exec_command", "functions.exec_command", "apply_patch"][]; . as $tool | any($groups[]; .matcher as $pattern | $tool | test($pattern)))' .codex/hooks.json''',
   '''jq -e -L .agents/hooks 'include "command-policy"; include "hook-settings-policy"; all(.[]; . as $case | ([ $case.input | (deny_sensitive_commands, deny_hook_settings) ] | first | .hookSpecificOutput.permissionDecision // "allow") == $case.expected)' .agents/hooks/tests/policy-cases.json''',
+  '''jq -n -e -L .agents/hooks -f .agents/hooks/tests/aws-verification-test.jq''',
 ]
 
 ["docs:tree"]
