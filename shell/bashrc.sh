@@ -58,6 +58,8 @@ shopt -s histappend
 HISTSIZE=1000
 HISTFILESIZE=2000
 shopt -s checkwinsize
+shopt -s cdable_vars
+export dt="$HOME/git/honahuku/dotfiles"
 
 # 必要に応じてglobstar、lesspipe、GCCの色付き診断を有効にする。
 # shopt -s globstar
