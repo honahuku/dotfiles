@@ -62,6 +62,7 @@ tasks work summary
 - `flex_carryover_hours` 今日に上乗せしたフレックス前借り（h）。前借りがある場合のみ
 - `flex_deficit_hours` フレックス予定の前借り総量 D（h）。前借りがある場合のみ
 - `capped_12h` 不足で12h上限に丸めたか（true なら「今日だけでは挽回不可」）
+- `planned_end_capped` 今日の登録済み退勤予定で退勤目安を切り下げたか
 - `core_time_floored` コアタイム下限16:00に切り上げたか
 
 `/check-kintai` はカレンダーの予定から不在時刻を渡さない。
@@ -108,8 +109,9 @@ tasks work summary
 今日 <today_start> 開始 → 退勤目安 <clock_out_estimate>（ペース加味・休憩 Xmin 込み）
 ```
 - 退勤目安は `today_plan.clock_out_estimate` をそのまま入れる。
+- `today_plan.planned_end_capped` が true: 退勤行に「退勤予定による上限」を添える。
 - `today_plan.core_time_floored` が true: `→ 退勤目安 16:00（コアタイム下限・本来はもっと早くてよい）`
-- `today_plan.capped_12h` が true: `→ 退勤目安 <clock_out_estimate>（12h 上限・今日だけでは挽回不可、明日以降も継続）`
+- `today_plan.capped_12h` が true: ノルマが12時間に制限され、今日だけでは挽回できないことを添える。退勤予定による上限もある場合は両方を添える。
 - `today_plan.flex_carryover_hours` があれば末尾に添える: `（＋フレックス前借り <flex_carryover_hours>h・早上がり予定分）`
 
 Step B で当日以外に始業のみの日が見つかったら、`/todo` に続けて終業時刻を入力してもらう。

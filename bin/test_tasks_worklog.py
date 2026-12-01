@@ -517,6 +517,37 @@ def test_today_plan_off_start_caps_clock_out(tasks, capsys, monkeypatch):
     assert plan["work_end"] == "16:45"
 
 
+def test_today_planned_end_limits_summary_without_counting_as_actual(
+    tasks, capsys, monkeypatch
+):
+    _setup_june_today(tasks, monkeypatch, 10, 0)
+    tasks.run(
+        "work", "set", "--date", "2026-06-08", "--segment", "09:30-17:05", "--planned"
+    )
+    capsys.readouterr()
+    tasks.run("work", "summary", "--month", "2026-06")
+    out = json.loads(capsys.readouterr().out)
+    assert out["cumulative_hours"] == 0.0
+    assert out["today_plan"]["actual_cumul"] == out["today_target_hours"]
+    assert out["today_plan"]["clock_out_estimate"] == "17:05"
+    assert out["today_plan"]["work_end"] == "16:45"
+    assert out["today_plan"]["planned_end_capped"] is True
+
+
+def test_planned_end_does_not_override_earlier_explicit_absence(
+    tasks, capsys, monkeypatch
+):
+    _setup_june_today(tasks, monkeypatch, 10, 0)
+    tasks.run(
+        "work", "set", "--date", "2026-06-08", "--segment", "09:30-17:05", "--planned"
+    )
+    capsys.readouterr()
+    tasks.run("work", "summary", "--month", "2026-06", "--off-start", "16:30")
+    plan = json.loads(capsys.readouterr().out)["today_plan"]
+    assert plan["clock_out_estimate"] == "16:30"
+    assert not plan.get("planned_end_capped", False)
+
+
 def test_today_plan_off_start_ignored_when_later_than_norma(tasks, capsys, monkeypatch):
     # 不在開始がノルマ退勤打刻より後なら、退勤打刻はノルマ側を使う（早い方）。
     # ノルマを低くして退勤打刻を早め、不在 23:00 を確実に後にする。
