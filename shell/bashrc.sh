@@ -4,8 +4,6 @@
 
 if command -v rg &>/dev/null; then
   alias grep='rg --color=auto'
-  alias egrep='rg --color=auto -e'
-  alias fgrep='rg --color=auto -F'
 fi
 
 # ghの起動時間を抑えるため、認証済みリクエスト用のトークンを1時間キャッシュする。
@@ -130,9 +128,6 @@ if [[ -x /usr/bin/dircolors ]]; then
   alias ls='ls --color=auto'
 fi
 
-alias ll='ls -alF'
-alias la='ls -A'
-alias l='ls -CF'
 alias py='python3'
 alias gp='git push -u origin HEAD'
 alias gpf='git push --force-with-lease --force-if-includes'
