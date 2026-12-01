@@ -47,7 +47,7 @@ def policy_deny($reason):
     permissionDecisionReason: $reason
   }};
 
-def deny_sensitive_commands:
+def deny_sensitive_commands_with_aws_verification($verified):
 (.tool_input.command // .tool_input.cmd // "") as $command
 | if (
     (.tool_name == "Bash" or .tool_name == "exec_command" or .tool_name == "functions.exec_command")
@@ -58,6 +58,7 @@ def deny_sensitive_commands:
     (.tool_name == "Bash" or .tool_name == "exec_command" or .tool_name == "functions.exec_command")
     and ($command | ascii_downcase | command_is("aws"))
     and (($command | aws_read_only) | not)
+    and ($verified != true)
   ) then
     {
       hookSpecificOutput: {
@@ -102,3 +103,6 @@ def deny_sensitive_commands:
   else
     empty
   end;
+
+def deny_sensitive_commands:
+  deny_sensitive_commands_with_aws_verification(false);
