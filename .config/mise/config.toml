@@ -7,7 +7,6 @@ go = "1.27.4"
 python = "3.15.2"
 "npm:vscode-langservers-extracted" = "4.10.0"
 "npm:yaml-language-server" = "2.0.0"
-"npm:wrangler" = "4.167.0"
 opencode = { version = "2.4.1", allow_builds = ["@opencode/cli"] }
 
 # Google公式の配布物とバージョン情報だけを使用する。
