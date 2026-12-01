@@ -78,7 +78,7 @@ merge・PRのReady化・コメント投稿にはこの例外を適用しない�
 
 - `status`・`log`・`show`・`diff`・`grep`・`ls-files`・`rev-parse`・`branch --list`・`tag --list`・`remote -v`・`worktree list`など、状態を変更しない検査は許可する。不明なGit操作は実行せず、本人の指示を仰ぐ。編集時は`apply-git-strategy`の作業開始手順に従う。
 
-- Issue作成は、本人の明示指示または適用中の上位指示で恒常的に許可された対象だけを実行する。この例外をIssueの更新・close・コメント投稿や、リポジトリ作成の許可へ広げない。
+- Issue作成は、本人の明示指示または適用中の指示で恒常的に許可された対象だけを実行する。本人が管理するdotfilesリポジトリへのIssue作成は恒常的に許可されている。対象・本文・テンプレート・重複を確認し、実行環境の上位指示にも従う。この許可をIssueの更新・close・コメント投稿や、リポジトリ作成へ広げない。
 
 - **`honahuku/*`の各リポジトリには、外部OSSをcloneしたディレクトリやGitサブモジュールを含めない。`vendor/`と`.gitmodules`はignoreし、公開前の検査でネストしたGit repoと外部repo用パスを検出する**
 
