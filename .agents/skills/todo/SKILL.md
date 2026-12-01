@@ -68,8 +68,6 @@ description: 明示された勤怠打刻と休暇取得を記録し、勤怠サ�
   ```
    `あと X.Xh` は `today_plan.remaining_work_minutes` を60で割り、小数点以下1桁で切り捨てる。今月の実績は `today_plan.actual_cumul`、目標は `target_hours`、残日数は `remaining_workdays`、ペース差は `today_plan.pace_diff` を使う。`Z.Zh` はペース差の絶対値を小数点以下1桁で表示し、正なら貯金、負なら不足とする。数値計算には `bc -l` を使う。退勤時刻は `today_plan.clock_out_estimate` をそのまま使い、値がなければ退勤行を生成せず理由を伝える。`planned_end_capped`・`core_time_floored`・`capped_12h`・`flex_carryover_hours` が該当する場合は、[check-kintai](../check-kintai/SKILL.md) Step Dの注記を退勤行へ付ける。
 9. 既存の朝会メモ本文は保持する。引数に明日の朝会メモがあれば見出しの下へ追記し、コピー元から引き継いだ範囲は変更・削除しない。入力がなく、コピー元または既存の朝会メモもない場合だけ、空の見出しを残す。
-10. 保存後に `tasks vault-backup` を1回実行し、終了結果を確認する。
-
 ## 対象外
 
 ローカルタスクの一覧・完了記録・並べ替え、GitHub・Calendar・Notionの取得や同期、作業時間の配分、休憩・予定の作成は行わない。

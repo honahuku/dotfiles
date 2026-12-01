@@ -97,7 +97,7 @@ def deny_sensitive_commands_with_aws_verification($verified):
     policy_deny("hookの一時無効化や差し替えは禁止。検査を迂回せず、条件の修正案を提示する。")
   elif (
     ($command | command_is("git"))
-    and ($command | test("(?:checkout.*-b|switch.*-c|worktree[[:space:]]+add.*-b|branch.*-[mM])[[:space:]]+[^[:space:]]*/[^[:space:]]*|\\bbranch[[:space:]]+(?:(?!-(?:a|r)(?:[[:space:]]|$)|--(?:list|all|remotes|contains|no-contains|merged|no-merged|points-at|show-current)(?:[=[:space:]]|$))--?[^[:space:]]+[[:space:]]+)*[^-[:space:]][^\\n;&|]*[/]"))
+    and ($command | test("(?:checkout.*-b|switch.*-c|worktree[[:space:]]+add.*-b|branch.*-[mM])[[:space:]]+[^[:space:]]*/[^[:space:]]*|\\bbranch[[:space:]]+(?:(?!-(?:a|r)(?:[[:space:]]|$)|--(?:list|all|remotes|contains|no-contains|merged|no-merged|points-at|show-current)(?:[=[:space:]]|$))--?[^[:space:]]+[[:space:]]+)*[^-[:space:]/][^[:space:]/]*/[^[:space:]]*"))
   ) then
     policy_deny("ブランチ名にスラッシュは使わない。ハイフンで区切る。")
   else
