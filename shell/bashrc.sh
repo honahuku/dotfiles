@@ -62,11 +62,14 @@ shopt -s cdable_vars
 export dt="$HOME/git/honahuku/dotfiles"
 
 cdvars() {
+  local -a names
   local name value
-  while IFS= read -r name; do
+  mapfile -t names < <(compgen -v | sort)
+  for name in "${names[@]}"; do
+    [[ "$name" =~ ^[a-z][a-z0-9_]*$ ]] || continue
     value=${!name-}
     [[ -d "$value" ]] && printf '%-8s %s\n' "$name" "$value"
-  done < <(compgen -v | sort)
+  done
 }
 
 # 必要に応じてglobstar、lesspipe、GCCの色付き診断を有効にする。
