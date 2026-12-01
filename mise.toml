@@ -4,6 +4,7 @@ min_version = "2026.10.17"
 includes = ["mise-tasks.toml"]
 
 [dotfiles]
+"~/.bashrc" = ".bashrc"
 "~/.local/share/dotfiles/agents/skills" = { mode = "absent" }
 "~/.agents/skills" = ".agents/skills"
 "~/.codex/AGENTS.md" = ".agents/AGENTS.md"
