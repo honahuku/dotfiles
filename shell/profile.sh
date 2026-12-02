@@ -2,7 +2,12 @@
 # 外部エディタは非対話シェルから起動するCLIにも引き継ぐ。
 export EDITOR=nvim
 export VISUAL=nvim
-export AQUA_GLOBAL_CONFIG="$HOME/aqua.yaml${DOTFILES_AQUA_GLOBAL_CONFIG:+:$DOTFILES_AQUA_GLOBAL_CONFIG}"
+_aqua_global_config="$HOME/aqua.yaml"
+if [ "$(hostname)" = "nucbox-g3" ]; then
+  _aqua_global_config="$_aqua_global_config:$HOME/git/honahuku/dotfiles/hosts/nucbox-g3/aqua.yaml"
+fi
+export AQUA_GLOBAL_CONFIG="$_aqua_global_config${DOTFILES_AQUA_GLOBAL_CONFIG:+:$DOTFILES_AQUA_GLOBAL_CONFIG}"
+unset _aqua_global_config
 
 if [ -z "${BROWSER:-}" ] && command -v xdg-open >/dev/null 2>&1; then
   BROWSER=xdg-open
