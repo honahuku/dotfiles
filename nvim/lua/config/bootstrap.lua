@@ -1,3 +1,13 @@
+if vim.fn.has("win32") == 1 then
+  -- Windows起動時のVimEnter後にローダーを止める。
+  vim.api.nvim_create_autocmd("VimEnter", {
+    once = true,
+    callback = function()
+      vim.loader.enable(false)
+    end,
+  })
+end
+
 -- LazyGit から現在の Neovim にファイルを開けるようにする
 do
   local server = vim.v.servername

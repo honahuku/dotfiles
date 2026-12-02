@@ -25,11 +25,7 @@ require("lazy").setup({
         { import = "lazyvim.plugins.extras.lang.markdown" },
         { import = "lazyvim.plugins.extras.lang.git" },
         { import = "lazyvim.plugins.extras.editor.neo-tree" },
-        -- ui.edgyはneo-tree等のwindowを自前のedgebarレイアウトで非同期に再配置し直す
-        -- ため、util.activity-barが手動で組む固定split(左端バー+content window)と
-        -- 衝突する。edgyの再配置がactivity-barのwindowを「普通の編集用window」と
-        -- 誤認して幅・位置を奪い、ファイルを開いた先がずれる不具合が出ていた(2026-08-10)
-        -- 自分のプラグインを読み込み、設定を上書きする。
+        -- 必要な追加プラグインだけ読み込む。
         { import = "plugins" },
         -- CLIはaqua/miseで管理し、Masonによる導入・PATH変更がされないようにする。
         { "mason-org/mason.nvim",                           enabled = false },

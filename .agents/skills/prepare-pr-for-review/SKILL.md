@@ -23,6 +23,10 @@ Git操作を行う前に`apply-git-strategy`の`SKILL.md`を読み、対象repo�
 - 直接の依頼またはmerge依頼がない限り、`gh pr ready`、API・MCPのdraft解除、サブエージェントへの委譲など、どの手段でもReady化しない。明示された依頼の対象PR以外へ許可を広げない。
 - レビュー可否の確認だけを依頼された場合は、レビューに出せる状態かと残る未確認事項を短く報告し、PRの状態を変えない。
 
+## merge後の完了処理
+
+ユーザーがmergeを依頼したPRをmergeした後は、完了報告の前に[worktreeとブランチの整理](../apply-git-strategy/references/worktree.md#worktreeとブランチの整理)と[マージ済みブランチの整理](../apply-git-strategy/references/git-policy.md#マージ済みブランチの整理)を行う。`gh pr merge --delete-branch`が削除するのはリモートbranchであり、ローカルbranchとworktreeは別途整理する。PRのhead branchがworktreeでcheckout中なら、差分と使用状況を確認し、cleanで作業完了済みかつ未使用の場合はworktreeを外してからローカルbranchを削除する。未コミット変更や使用中など保持条件に当たる場合だけ残し、その理由を報告する。
+
 ## PR説明を書く前に
 
 不要な長文や、説明済みの内容を複数箇所に繰り返し書くことは、依頼者だけでなくレビュアーや文書の読者の時間を奪う最低な行為である。読む・照合する・重複だと見分ける負担を相手に押し付けるため、単なる文体の好みとして扱わず、繰り返してはならない。
