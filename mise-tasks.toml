@@ -4,7 +4,7 @@ tools = { "github:aquaproj/aqua" = "2.65.0" }
 confirm = { message = "スキルと設定を配置し、管理対象ツールを導入します。", default = "no" }
 run = [
   "mise -C {{ env.HOME | quote }} install",
-  "aqua -c {{ config_root | quote }}/aqua.yaml install",
+  "aqua -c {{ vars.public_root | default(value=config_root) | quote }}/aqua.yaml install",
   { task = "setup:files" },
 ]
 depends_post = ["skill-creator:dependencies"]

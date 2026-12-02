@@ -2,7 +2,7 @@
 # 外部エディタは非対話シェルから起動するCLIにも引き継ぐ。
 export EDITOR=nvim
 export VISUAL=nvim
-export AQUA_GLOBAL_CONFIG="$HOME/aqua.yaml"
+export AQUA_GLOBAL_CONFIG="$HOME/aqua.yaml${DOTFILES_AQUA_GLOBAL_CONFIG:+:$DOTFILES_AQUA_GLOBAL_CONFIG}"
 
 if [ "${CODEX_INTERNAL_ORIGINATOR_OVERRIDE:-}" = "Codex Desktop" ]; then
   export CODEX_HOME="$HOME/.codex"

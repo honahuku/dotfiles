@@ -11,7 +11,7 @@
     {
       "customType": "regex",
       "managerFilePatterns": [
-        "/^os-packages\\/nucbox-g3\\/mise\\.toml$/"
+        "/^hosts\\/nucbox-g3\\/mise\\.toml$/"
       ],
       "matchStrings": [
         "(?m)^\"apt:(?<depName>[a-z0-9][a-z0-9+.-]*)\" = \"(?<currentValue>[^\"]+)\" # renovate: apt$"
@@ -93,7 +93,7 @@
         "deb"
       ],
       "matchFileNames": [
-        "os-packages/nucbox-g3/mise.toml"
+        "hosts/nucbox-g3/mise.toml"
       ],
       "groupName": "NucBox G3 Debian packages",
       "automerge": false,
