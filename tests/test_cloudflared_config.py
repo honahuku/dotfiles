@@ -27,4 +27,4 @@ def test_linux_mise_deploys_tunnel_service():
 def test_aqua_pins_cloudflared_from_official_registry():
     aqua = (ROOT / "aqua.yaml").read_text(encoding="utf-8")
 
-    assert "name: cloudflare/cloudflared@2026.11.1" in aqua
+    assert "name: cloudflare/cloudflared@2026.11.2" in aqua
