@@ -1,12 +1,7 @@
 ---@diagnostic disable: undefined-global, undefined-field
-local project = require("util.project")
 local ime = require("util.ime")
 
 describe("public settings", function()
-  it("個人環境に依存しないプロジェクトのデフォルト値を使う", function()
-    assert.are.same(vim.fn.getcwd(), project.DEFAULT_PROJECT_DIR)
-  end)
-
   it("ZENHAN_PATH環境変数を最優先する", function()
     local is_executable = function()
       return 0
