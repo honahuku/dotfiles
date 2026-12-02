@@ -13,13 +13,22 @@ def test_bash_starts_with_public_configuration(tmp_path):
     checkout.parent.mkdir(parents=True)
     checkout.symlink_to(ROOT, target_is_directory=True)
     (home / ".bashrc").symlink_to(ROOT / ".bashrc")
-    env = {**os.environ, "HOME": str(home), "PATH": "/usr/bin:/bin"}
+    fake_bin = tmp_path / "bin"
+    fake_bin.mkdir()
+    rg_command = fake_bin / "rg"
+    rg_command.write_text("#!/bin/sh\nexit 0\n")
+    rg_command.chmod(0o755)
+    env = {
+        **os.environ,
+        "HOME": str(home),
+        "PATH": f"{fake_bin}:/usr/bin:/bin",
+    }
 
     result = subprocess.run(
         [
             "bash",
             "-ic",
-            'printf "loaded=%s\\n" "$DOTFILES_SHELL_LOADED"; printf "aliases=%s,%s,%s\\n" "$(type -t ll)" "$(type -t la)" "$(type -t l)"',
+            'printf "loaded=%s\\n" "$DOTFILES_SHELL_LOADED"; printf "aliases=%s,%s,%s\\n" "$(type -t ll)" "$(type -t la)" "$(type -t l)"; if [[ "$(type -t egrep)" == alias || "$(type -t fgrep)" == alias ]]; then printf "egrep/fgrep aliases remain\\n" >&2; exit 1; fi; printf "egrep/fgrep are not aliases\\n"',
         ],
         cwd=home,
         env=env,
@@ -31,6 +40,7 @@ def test_bash_starts_with_public_configuration(tmp_path):
     assert result.returncode == 0, result.stderr
     assert "loaded=1" in result.stdout
     assert "aliases=alias,alias,alias" in result.stdout
+    assert "egrep/fgrep are not aliases" in result.stdout
     assert "/home/honahuku/" not in result.stderr
 
 

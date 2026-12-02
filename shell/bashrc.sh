@@ -4,8 +4,6 @@
 
 if command -v rg &>/dev/null; then
   alias grep='rg --color=auto'
-  alias egrep='rg --color=auto -e'
-  alias fgrep='rg --color=auto -F'
 fi
 
 # ghの起動時間を抑えるため、認証済みリクエスト用のトークンを1時間キャッシュする。
