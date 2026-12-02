@@ -25,7 +25,7 @@ packages:
     - name: go-task/task@v3.54.0
     - name: neovim/neovim@v0.12.6
     - name: jesseduffield/lazygit@v0.66.3
-    - name: BurntSushi/ripgrep@15.2.0
+    - name: BurntSushi/ripgrep@16.0.0
     - name: sharkdp/fd@v10.5.2
     - name: junegunn/fzf@v0.75.0
     - name: jqlang/jq@jq-1.8.2
