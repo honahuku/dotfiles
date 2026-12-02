@@ -7,6 +7,7 @@ import datetime as dt
 import json
 import math
 import os
+import shutil
 import subprocess
 import sys
 import time
@@ -157,6 +158,27 @@ def _current_month(config: dict[str, Any]) -> str:
     return dt.datetime.now(ZoneInfo(config["timezone"])).strftime("%Y-%m")
 
 
+def _command_path(name: str) -> str:
+    found = shutil.which(name)
+    if found:
+        return found
+    data_dir = Path(
+        os.environ.get(
+            "MISE_DATA_DIR",
+            Path(os.environ.get("XDG_DATA_HOME", Path.home() / ".local/share"))
+            / "mise",
+        )
+    )
+    shim = data_dir / "shims" / name
+    if shim.is_file() and os.access(shim, os.X_OK):
+        return str(shim)
+    if name == "tasks":
+        local_task = Path.home() / ".local/bin/tasks"
+        if local_task.is_file() and os.access(local_task, os.X_OK):
+            return str(local_task)
+    return name
+
+
 def _refresh(config: dict[str, Any], cache_path: Path) -> None:
     month = _current_month(config)
     old = _load_json(cache_path) or {}
@@ -165,7 +187,7 @@ def _refresh(config: dict[str, Any], cache_path: Path) -> None:
         claude = monthly_cost(
             _run_json(
                 [
-                    "ccusage",
+                    _command_path("ccusage"),
                     "claude",
                     "monthly",
                     "--last",
@@ -182,7 +204,7 @@ def _refresh(config: dict[str, Any], cache_path: Path) -> None:
         codex = monthly_cost(
             _run_json(
                 [
-                    "ccusage",
+                    _command_path("ccusage"),
                     "codex",
                     "monthly",
                     "--last",
@@ -194,7 +216,7 @@ def _refresh(config: dict[str, Any], cache_path: Path) -> None:
             ),
             month,
         )
-        work = _run_json(["tasks", "work", "summary"])
+        work = _run_json([_command_path("tasks"), "work", "summary"])
         if not isinstance(work, dict):
             work = {}
         target_hours = work.get("target_hours")

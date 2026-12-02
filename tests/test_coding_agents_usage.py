@@ -1,5 +1,6 @@
 import importlib.util
 import json
+import os
 import tempfile
 import unittest
 from pathlib import Path
@@ -52,6 +53,19 @@ class CodingAgentsUsageTests(unittest.TestCase):
         self.assertIsNone(example["monthly_budget_usd"])
         self.assertIsNone(example["timezone"])
         self.assertEqual([], example["budget_overrides"])
+
+    def test_tool_lookup_finds_mise_shim_when_tmux_path_is_stale(self):
+        with tempfile.TemporaryDirectory() as directory:
+            shim_dir = Path(directory) / "shims"
+            shim_dir.mkdir()
+            ccusage = shim_dir / "ccusage"
+            ccusage.write_text("#!/bin/sh\n", encoding="utf-8")
+            ccusage.chmod(0o700)
+            with (
+                patch.dict(os.environ, {"MISE_DATA_DIR": directory}),
+                patch.object(usage.shutil, "which", return_value=None),
+            ):
+                self.assertEqual(str(ccusage), usage._command_path("ccusage"))
 
     def test_refresh_failure_keeps_old_amounts_and_marks_cache_stale(self):
         with tempfile.TemporaryDirectory() as directory:
