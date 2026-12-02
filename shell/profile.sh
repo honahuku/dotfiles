@@ -4,6 +4,11 @@ export EDITOR=nvim
 export VISUAL=nvim
 export AQUA_GLOBAL_CONFIG="$HOME/aqua.yaml${DOTFILES_AQUA_GLOBAL_CONFIG:+:$DOTFILES_AQUA_GLOBAL_CONFIG}"
 
+if [ -z "${BROWSER:-}" ] && command -v xdg-open >/dev/null 2>&1; then
+  BROWSER=xdg-open
+  export BROWSER
+fi
+
 if [ "${CODEX_INTERNAL_ORIGINATOR_OVERRIDE:-}" = "Codex Desktop" ]; then
   export CODEX_HOME="$HOME/.codex"
 fi
