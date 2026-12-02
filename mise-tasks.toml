@@ -5,7 +5,7 @@ confirm = { message = "スキルと設定を配置し、管理対象ツールを
 run = [
   { task = "setup:system-dependencies" },
   "mise -C {{ env.HOME | quote }} install",
-  "aqua -c {{ config_root | quote }}/aqua.yaml install",
+  "aqua -c {{ vars.public_root | default(value=config_root) | quote }}/aqua.yaml install",
   { task = "setup:files" },
 ]
 depends_post = ["skill-creator:dependencies"]

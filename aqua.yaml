@@ -56,4 +56,3 @@ packages:
     - name: aws/aws-cli@2.42.2
     - name: grafana/mcp-grafana@v2.3.0
     - name: cloudflare/cloudflared@2026.11.2
-    - name: openai/codex@rust-v0.172.0
