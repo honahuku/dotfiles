@@ -129,6 +129,7 @@ if [[ -x /usr/bin/dircolors ]]; then
 fi
 
 alias py='python3'
+alias lg='lazygit'
 alias gp='git push -u origin HEAD'
 alias gpf='git push --force-with-lease --force-if-includes'
 alias nrlogin='codex mcp login newrelic'
