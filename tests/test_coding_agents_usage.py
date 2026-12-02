@@ -25,6 +25,17 @@ class CodingAgentsUsageTests(unittest.TestCase):
 
         self.assertEqual(result, 7.25)
 
+    def test_monthly_cost_reads_focused_codex_cost_field(self):
+        self.assertEqual(
+            7.25,
+            usage.monthly_cost([{"month": "2026-12", "costUSD": 7.25}], "2026-12"),
+        )
+
+    def test_monthly_cost_uses_explicit_zero_total_for_an_empty_month(self):
+        report = {"monthly": [], "totals": {"totalCost": 0}}
+
+        self.assertEqual(0.0, usage.monthly_cost(report, "2026-12"))
+
     def test_monthly_cost_rejects_missing_month_or_cost(self):
         self.assertIsNone(usage.monthly_cost([], "2026-12"))
         self.assertIsNone(usage.monthly_cost([{"month": "2026-12"}], "2026-12"))

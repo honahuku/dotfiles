@@ -21,10 +21,18 @@ LOCK_STALE_SECONDS = 10 * 60
 
 def monthly_cost(report: Any, month: str) -> float | None:
     """Return a month's estimated cost from ccusage monthly JSON."""
+    empty_month_has_zero_total = False
     if isinstance(report, dict):
         totals = report.get("totals")
         if isinstance(totals, dict) and totals.get("unpricedModels"):
             return None
+        total = totals.get("totalCost") if isinstance(totals, dict) else None
+        empty_month_has_zero_total = (
+            isinstance(total, (int, float))
+            and not isinstance(total, bool)
+            and math.isfinite(total)
+            and total == 0
+        )
         report = report.get("monthly", report.get("data"))
     if not isinstance(report, list):
         return None
@@ -34,7 +42,7 @@ def monthly_cost(report: Any, month: str) -> float | None:
         if row.get("month", row.get("period")) == month:
             if _contains_missing_pricing(row):
                 return None
-            value = row.get("totalCost")
+            value = row.get("totalCost", row.get("costUSD"))
             if (
                 isinstance(value, (int, float))
                 and not isinstance(value, bool)
@@ -43,7 +51,7 @@ def monthly_cost(report: Any, month: str) -> float | None:
             ):
                 return float(value)
             return None
-    return None
+    return 0.0 if empty_month_has_zero_total else None
 
 
 def _contains_missing_pricing(value: Any) -> bool:
