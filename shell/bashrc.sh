@@ -4,8 +4,6 @@
 
 if command -v rg &>/dev/null; then
   alias grep='rg --color=auto'
-  alias egrep='rg --color=auto -e'
-  alias fgrep='rg --color=auto -F'
 fi
 
 # ghの起動時間を抑えるため、認証済みリクエスト用のトークンを1時間キャッシュする。
@@ -39,9 +37,6 @@ for _p in "${_path_parts[@]}"; do
   _new_path="${_new_path:+$_new_path:}$_p"
 done
 PATH="$_new_path"
-PATH="/mnt/c/Program Files/Rancher Desktop/resources/resources/linux/bin:$PATH"
-PATH="/mnt/c/Program Files/Rancher Desktop/resources/resources/linux/docker-cli-plugins:$PATH"
-# 個別導入版やRancher Desktopより管理対象のCLIを優先する。
 PATH="${AQUA_ROOT_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/aquaproj-aqua}/bin:$PATH"
 export PATH="$HOME/.local/share/mise/shims:$PATH"
 unset _new_path _p _path_parts
@@ -61,6 +56,8 @@ shopt -s histappend
 HISTSIZE=1000
 HISTFILESIZE=2000
 shopt -s checkwinsize
+shopt -s cdable_vars
+export dt="$HOME/git/honahuku/dotfiles"
 
 # 必要に応じてglobstar、lesspipe、GCCの色付き診断を有効にする。
 # shopt -s globstar
@@ -131,16 +128,16 @@ if [[ -x /usr/bin/dircolors ]]; then
   alias ls='ls --color=auto'
 fi
 
-alias ll='ls -alF'
-alias la='ls -A'
-alias l='ls -CF'
 alias py='python3'
+alias lg='lazygit'
 alias gp='git push -u origin HEAD'
 alias gpf='git push --force-with-lease --force-if-includes'
 alias nrlogin='codex mcp login newrelic'
 alias wizlogin='codex mcp login wiz'
 alias nsanlogin='codex mcp login notion-main'
 alias npologin='codex mcp login notion-helppage'
+alias cx='codex'
+alias riselogin='codex mcp login rize'
 
 if [[ -f "$HOME/.bash_aliases" ]]; then
   # 個別aliasは、このrepoの解析には含めない。
@@ -163,44 +160,18 @@ if command -v aqua &>/dev/null; then
   eval "$(aqua completion bash)"
 fi
 
-source "${BASH_SOURCE[0]%/*}/trash.sh"
+for function_file in "${BASH_SOURCE[0]%/*}/functions"/*.sh; do
+  . "$function_file"
+done
+unset function_file
 
-# ECRにログインし、以降のDockerコマンドにも専用設定を使う。
-# 引数: ECRレジストリ、任意のAWS profile。失敗時は環境変数を変えない。
-ecrlogin() {
-  if [[ $# -lt 1 || $# -gt 2 || ($# -eq 2 && -z "$2") ]]; then
-    printf '使い方: ecrlogin <ECRレジストリ> [profile]\n' >&2
-    return 2
-  fi
-
-  local registry="$1"
-  local registry_pattern='^[0-9]{12}\.dkr\.ecr\.([a-z0-9-]+)\.amazonaws\.com(\.cn)?$'
-  if [[ ! "$registry" =~ $registry_pattern ]]; then
-    printf 'ECRのレジストリホスト名を指定してください。\n' >&2
-    return 2
-  fi
-  local region="${BASH_REMATCH[1]}"
-  local -a profile_args=()
-  if [[ -n "${2:-}" ]]; then
-    profile_args=(--profile "$2")
-  fi
-
-  # 別OS用の認証ヘルパーや既存ディレクトリの権限を引き継がない。
-  local docker_config
-  docker_config="$(mktemp -d "${TMPDIR:-/tmp}/docker-ecr.XXXXXXXX")" || return
-  if (
-    set -o pipefail
-    umask 077
-    AWS_PAGER='' AWS_CLI_AUTO_PROMPT=off \
-      aws "${profile_args[@]}" --region "$region" \
-      --no-cli-pager --no-cli-auto-prompt ecr get-login-password |
-      docker --config "$docker_config" login \
-        --username AWS --password-stdin "$registry"
-  ); then
-    export DOCKER_CONFIG="$docker_config"
-  else
-    return "$?"
-  fi
+fns() {
+  shopt -s extdebug
+  for function_name in $(declare -F | awk '$3 !~ /^_/ {print $3}'); do
+    declare -F "$function_name"
+  done |
+    awk '$3 ~ /(^|\/)shell\/functions\// {print $1}'
+  unset function_name
 }
 
 for kubectx_completion in \
@@ -225,3 +196,4 @@ fi
 # 子シェルの初期化を省略しないよう、.profile用の印はexportしない。
 # shellcheck disable=SC2034
 DOTFILES_SHELL_LOADED=1
+

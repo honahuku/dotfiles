@@ -240,6 +240,22 @@ def test_work_unfilled_entries(tasks, capsys):
     assert "2026-06-08" not in statuses  # 必要項目をすべて入力済み
 
 
+def test_unfilled_entries_without_workdays_uses_weekdays_and_holidays(tasks, capsys):
+    tasks.run("meta", "set", "holidays_2026-06", '["2026-06-02"]')
+    tasks.run("work", "set", "--date", "2026-06-01", "--segment", "09:00")
+    capsys.readouterr()
+    tasks.run(
+        "work", "show", "unfilled-entries", "--month", "2026-06", "--through", "2026-06-07"
+    )
+    entries = json.loads(capsys.readouterr().out)["unfilled_entries"]
+    assert entries == [
+        {"date": "2026-06-01", "status": "start_only", "start": "09:00"},
+        {"date": "2026-06-03", "status": "missing"},
+        {"date": "2026-06-04", "status": "missing"},
+        {"date": "2026-06-05", "status": "missing"},
+    ]
+
+
 def test_work_summary_behind_pace(tasks, capsys, monkeypatch):
     monkeypatch.setattr(tasks.module, "date", _frozen_date(2026, 6, 15))
     tasks.run("meta", "set", "target_hours_2026-06", "160")
@@ -499,6 +515,37 @@ def test_today_plan_off_start_caps_clock_out(tasks, capsys, monkeypatch):
     plan = out["today_plan"]
     assert plan["clock_out_estimate"] == "17:05"
     assert plan["work_end"] == "16:45"
+
+
+def test_today_planned_end_limits_summary_without_counting_as_actual(
+    tasks, capsys, monkeypatch
+):
+    _setup_june_today(tasks, monkeypatch, 10, 0)
+    tasks.run(
+        "work", "set", "--date", "2026-06-08", "--segment", "09:30-17:05", "--planned"
+    )
+    capsys.readouterr()
+    tasks.run("work", "summary", "--month", "2026-06")
+    out = json.loads(capsys.readouterr().out)
+    assert out["cumulative_hours"] == 0.0
+    assert out["today_plan"]["actual_cumul"] == out["today_target_hours"]
+    assert out["today_plan"]["clock_out_estimate"] == "17:05"
+    assert out["today_plan"]["work_end"] == "16:45"
+    assert out["today_plan"]["planned_end_capped"] is True
+
+
+def test_planned_end_does_not_override_earlier_explicit_absence(
+    tasks, capsys, monkeypatch
+):
+    _setup_june_today(tasks, monkeypatch, 10, 0)
+    tasks.run(
+        "work", "set", "--date", "2026-06-08", "--segment", "09:30-17:05", "--planned"
+    )
+    capsys.readouterr()
+    tasks.run("work", "summary", "--month", "2026-06", "--off-start", "16:30")
+    plan = json.loads(capsys.readouterr().out)["today_plan"]
+    assert plan["clock_out_estimate"] == "16:30"
+    assert not plan.get("planned_end_capped", False)
 
 
 def test_today_plan_off_start_ignored_when_later_than_norma(tasks, capsys, monkeypatch):

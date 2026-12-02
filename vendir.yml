@@ -1,13 +1,14 @@
 apiVersion: vendir.k14s.io/v1alpha1
 kind: Config
-# lockfileが指す過去のcommitも取得できるようdepthは指定せず、変更がない取得先は再取得しない。
+# 取得履歴を浅く保ち、変更がない取得先は再取得しない。
 directories:
   - path: .agents/skills/grill-me
     contents:
       - path: .
         git:
           url: https://github.com/mattpocock/skills.git
-          ref: v1.3.2
+          ref: main
+          depth: 1
         includePaths:
           - skills/productivity/grill-me/**/*
         newRootPath: skills/productivity/grill-me
@@ -25,7 +26,8 @@ directories:
       - path: .
         git:
           url: https://github.com/mattpocock/skills.git
-          ref: v1.3.2
+          ref: main
+          depth: 1
         includePaths:
           - skills/productivity/grilling/**/*
         newRootPath: skills/productivity/grilling
@@ -43,7 +45,8 @@ directories:
       - path: .
         git:
           url: https://github.com/nanaism/yomiyasu.git
-          ref: v3.2.3
+          ref: main
+          depth: 1
         includePaths:
           - skills/yomiyasu/**/*
         newRootPath: skills/yomiyasu
@@ -62,6 +65,7 @@ directories:
         git:
           url: https://github.com/aws/agent-toolkit-for-aws
           ref: main
+          depth: 1
         includePaths:
           - skills/core-skills/amazon-bedrock/**/*
         newRootPath: skills/core-skills/amazon-bedrock
@@ -80,6 +84,7 @@ directories:
         git:
           url: https://github.com/aws/agent-toolkit-for-aws
           ref: main
+          depth: 1
         includePaths:
           - skills/core-skills/aws-ai-ml/**/*
         newRootPath: skills/core-skills/aws-ai-ml
@@ -98,6 +103,7 @@ directories:
         git:
           url: https://github.com/aws/agent-toolkit-for-aws
           ref: main
+          depth: 1
         includePaths:
           - skills/core-skills/aws-auth/**/*
         newRootPath: skills/core-skills/aws-auth
@@ -116,27 +122,10 @@ directories:
         git:
           url: https://github.com/aws/agent-toolkit-for-aws
           ref: main
+          depth: 1
         includePaths:
           - skills/core-skills/aws-billing-and-cost-management/**/*
         newRootPath: skills/core-skills/aws-billing-and-cost-management
-        excludePaths:
-          - '**/.git'
-          - '**/.git/**/*'
-          - '**/__pycache__'
-          - '**/__pycache__/**/*'
-          - '**/__pypackages__'
-          - '**/__pypackages__/**/*'
-          - '**/metadata.json'
-        lazy: true
-  - path: .agents/skills/aws-blocks
-    contents:
-      - path: .
-        git:
-          url: https://github.com/aws/agent-toolkit-for-aws
-          ref: main
-        includePaths:
-          - skills/core-skills/aws-blocks/**/*
-        newRootPath: skills/core-skills/aws-blocks
         excludePaths:
           - '**/.git'
           - '**/.git/**/*'
@@ -152,6 +141,7 @@ directories:
         git:
           url: https://github.com/aws/agent-toolkit-for-aws
           ref: main
+          depth: 1
         includePaths:
           - skills/core-skills/aws-cdk/**/*
         newRootPath: skills/core-skills/aws-cdk
@@ -170,6 +160,7 @@ directories:
         git:
           url: https://github.com/aws/agent-toolkit-for-aws
           ref: main
+          depth: 1
         includePaths:
           - skills/core-skills/aws-cloudformation/**/*
         newRootPath: skills/core-skills/aws-cloudformation
@@ -188,6 +179,7 @@ directories:
         git:
           url: https://github.com/aws/agent-toolkit-for-aws
           ref: main
+          depth: 1
         includePaths:
           - skills/core-skills/aws-compute/**/*
         newRootPath: skills/core-skills/aws-compute
@@ -206,6 +198,7 @@ directories:
         git:
           url: https://github.com/aws/agent-toolkit-for-aws
           ref: main
+          depth: 1
         includePaths:
           - skills/core-skills/aws-containers/**/*
         newRootPath: skills/core-skills/aws-containers
@@ -224,6 +217,7 @@ directories:
         git:
           url: https://github.com/aws/agent-toolkit-for-aws
           ref: main
+          depth: 1
         includePaths:
           - skills/core-skills/aws-database/**/*
         newRootPath: skills/core-skills/aws-database
@@ -242,6 +236,7 @@ directories:
         git:
           url: https://github.com/aws/agent-toolkit-for-aws
           ref: main
+          depth: 1
         includePaths:
           - skills/core-skills/aws-deployment/**/*
         newRootPath: skills/core-skills/aws-deployment
@@ -260,6 +255,7 @@ directories:
         git:
           url: https://github.com/aws/agent-toolkit-for-aws
           ref: main
+          depth: 1
         includePaths:
           - skills/core-skills/aws-iam/**/*
         newRootPath: skills/core-skills/aws-iam
@@ -278,6 +274,7 @@ directories:
         git:
           url: https://github.com/aws/agent-toolkit-for-aws
           ref: main
+          depth: 1
         includePaths:
           - skills/core-skills/aws-messaging-and-streaming/**/*
         newRootPath: skills/core-skills/aws-messaging-and-streaming
@@ -296,6 +293,7 @@ directories:
         git:
           url: https://github.com/aws/agent-toolkit-for-aws
           ref: main
+          depth: 1
         includePaths:
           - skills/core-skills/aws-networking/**/*
         newRootPath: skills/core-skills/aws-networking
@@ -314,6 +312,7 @@ directories:
         git:
           url: https://github.com/aws/agent-toolkit-for-aws
           ref: main
+          depth: 1
         includePaths:
           - skills/core-skills/aws-observability/**/*
         newRootPath: skills/core-skills/aws-observability
@@ -332,6 +331,7 @@ directories:
         git:
           url: https://github.com/aws/agent-toolkit-for-aws
           ref: main
+          depth: 1
         includePaths:
           - skills/core-skills/aws-sdk-js-v3-usage/**/*
         newRootPath: skills/core-skills/aws-sdk-js-v3-usage
@@ -350,6 +350,7 @@ directories:
         git:
           url: https://github.com/aws/agent-toolkit-for-aws
           ref: main
+          depth: 1
         includePaths:
           - skills/core-skills/aws-sdk-python-usage/**/*
         newRootPath: skills/core-skills/aws-sdk-python-usage
@@ -368,6 +369,7 @@ directories:
         git:
           url: https://github.com/aws/agent-toolkit-for-aws
           ref: main
+          depth: 1
         includePaths:
           - skills/core-skills/aws-sdk-swift-usage/**/*
         newRootPath: skills/core-skills/aws-sdk-swift-usage
@@ -386,6 +388,7 @@ directories:
         git:
           url: https://github.com/aws/agent-toolkit-for-aws
           ref: main
+          depth: 1
         includePaths:
           - skills/core-skills/aws-security/**/*
         newRootPath: skills/core-skills/aws-security
@@ -404,6 +407,7 @@ directories:
         git:
           url: https://github.com/aws/agent-toolkit-for-aws
           ref: main
+          depth: 1
         includePaths:
           - skills/core-skills/aws-serverless/**/*
         newRootPath: skills/core-skills/aws-serverless
@@ -422,6 +426,7 @@ directories:
         git:
           url: https://github.com/aws/agent-toolkit-for-aws
           ref: main
+          depth: 1
         includePaths:
           - skills/core-skills/aws-storage/**/*
         newRootPath: skills/core-skills/aws-storage
@@ -440,6 +445,7 @@ directories:
         git:
           url: https://github.com/aws/agent-toolkit-for-aws
           ref: main
+          depth: 1
         includePaths:
           - plugins/aws-core/skills/aws-well-architected-review/**/*
         newRootPath: plugins/aws-core/skills/aws-well-architected-review
@@ -458,6 +464,7 @@ directories:
         git:
           url: https://github.com/aws/agent-toolkit-for-aws
           ref: main
+          depth: 1
         includePaths:
           - skills/core-skills/launch-with-aws/**/*
         newRootPath: skills/core-skills/launch-with-aws
@@ -476,6 +483,7 @@ directories:
         git:
           url: https://github.com/aws/agent-toolkit-for-aws
           ref: main
+          depth: 1
         includePaths:
           - skills/core-skills/signing-in-to-aws/**/*
         newRootPath: skills/core-skills/signing-in-to-aws
@@ -493,7 +501,8 @@ directories:
       - path: .
         git:
           url: https://github.com/wheresryan22/anatomy.git
-          ref: e6600ffc4e8e6620eeb45bf49bcdbd5e4b84163f
+          ref: main
+          depth: 1
         excludePaths:
           - '**/.git'
           - '**/.git/**/*'
@@ -508,7 +517,8 @@ directories:
       - path: .
         git:
           url: https://github.com/vercel-labs/skills.git
-          ref: 13e4063a1cf913f5606d57d42ab83a86f5001e04
+          ref: main
+          depth: 1
         includePaths:
           - skills/find-skills/**/*
         newRootPath: skills/find-skills
@@ -526,7 +536,8 @@ directories:
       - path: .
         git:
           url: https://github.com/cloudflare/skills.git
-          ref: cbf893b954222276bf1af57e5f23379231e0efb9
+          ref: main
+          depth: 1
         includePaths:
           - skills/agents-sdk/**/*
         newRootPath: skills/agents-sdk
@@ -536,7 +547,8 @@ directories:
       - path: .
         git:
           url: https://github.com/cloudflare/skills.git
-          ref: cbf893b954222276bf1af57e5f23379231e0efb9
+          ref: main
+          depth: 1
         includePaths:
           - skills/basin/**/*
         newRootPath: skills/basin
@@ -546,7 +558,8 @@ directories:
       - path: .
         git:
           url: https://github.com/cloudflare/skills.git
-          ref: cbf893b954222276bf1af57e5f23379231e0efb9
+          ref: main
+          depth: 1
         includePaths:
           - skills/cf-cli/**/*
         newRootPath: skills/cf-cli
@@ -556,7 +569,8 @@ directories:
       - path: .
         git:
           url: https://github.com/cloudflare/skills.git
-          ref: cbf893b954222276bf1af57e5f23379231e0efb9
+          ref: main
+          depth: 1
         includePaths:
           - skills/cloudflare-app-bootstrap/**/*
         newRootPath: skills/cloudflare-app-bootstrap
@@ -566,7 +580,8 @@ directories:
       - path: .
         git:
           url: https://github.com/cloudflare/skills.git
-          ref: cbf893b954222276bf1af57e5f23379231e0efb9
+          ref: main
+          depth: 1
         includePaths:
           - skills/cloudflare-email-service/**/*
         newRootPath: skills/cloudflare-email-service
@@ -576,7 +591,8 @@ directories:
       - path: .
         git:
           url: https://github.com/cloudflare/skills.git
-          ref: cbf893b954222276bf1af57e5f23379231e0efb9
+          ref: main
+          depth: 1
         includePaths:
           - skills/cloudflare-one-migrations/**/*
         newRootPath: skills/cloudflare-one-migrations
@@ -586,7 +602,8 @@ directories:
       - path: .
         git:
           url: https://github.com/cloudflare/skills.git
-          ref: cbf893b954222276bf1af57e5f23379231e0efb9
+          ref: main
+          depth: 1
         includePaths:
           - skills/cloudflare-one/**/*
         newRootPath: skills/cloudflare-one
@@ -596,7 +613,8 @@ directories:
       - path: .
         git:
           url: https://github.com/cloudflare/skills.git
-          ref: cbf893b954222276bf1af57e5f23379231e0efb9
+          ref: main
+          depth: 1
         includePaths:
           - skills/cloudflare/**/*
         newRootPath: skills/cloudflare
@@ -606,7 +624,8 @@ directories:
       - path: .
         git:
           url: https://github.com/cloudflare/skills.git
-          ref: cbf893b954222276bf1af57e5f23379231e0efb9
+          ref: main
+          depth: 1
         includePaths:
           - skills/durable-objects/**/*
         newRootPath: skills/durable-objects
@@ -616,7 +635,8 @@ directories:
       - path: .
         git:
           url: https://github.com/cloudflare/skills.git
-          ref: cbf893b954222276bf1af57e5f23379231e0efb9
+          ref: main
+          depth: 1
         includePaths:
           - skills/frameworks-on-cloudflare/**/*
         newRootPath: skills/frameworks-on-cloudflare
@@ -626,7 +646,8 @@ directories:
       - path: .
         git:
           url: https://github.com/cloudflare/skills.git
-          ref: cbf893b954222276bf1af57e5f23379231e0efb9
+          ref: main
+          depth: 1
         includePaths:
           - skills/gateway-workers/**/*
         newRootPath: skills/gateway-workers
@@ -636,7 +657,8 @@ directories:
       - path: .
         git:
           url: https://github.com/cloudflare/skills.git
-          ref: cbf893b954222276bf1af57e5f23379231e0efb9
+          ref: main
+          depth: 1
         includePaths:
           - skills/k2/**/*
         newRootPath: skills/k2
@@ -646,7 +668,8 @@ directories:
       - path: .
         git:
           url: https://github.com/cloudflare/skills.git
-          ref: cbf893b954222276bf1af57e5f23379231e0efb9
+          ref: main
+          depth: 1
         includePaths:
           - skills/nextjs-on-cloudflare/**/*
         newRootPath: skills/nextjs-on-cloudflare
@@ -656,7 +679,8 @@ directories:
       - path: .
         git:
           url: https://github.com/cloudflare/skills.git
-          ref: cbf893b954222276bf1af57e5f23379231e0efb9
+          ref: main
+          depth: 1
         includePaths:
           - skills/sandbox-migrate-to-next/**/*
         newRootPath: skills/sandbox-migrate-to-next
@@ -666,7 +690,8 @@ directories:
       - path: .
         git:
           url: https://github.com/cloudflare/skills.git
-          ref: cbf893b954222276bf1af57e5f23379231e0efb9
+          ref: main
+          depth: 1
         includePaths:
           - skills/sandbox-next/**/*
         newRootPath: skills/sandbox-next
@@ -676,7 +701,8 @@ directories:
       - path: .
         git:
           url: https://github.com/cloudflare/skills.git
-          ref: cbf893b954222276bf1af57e5f23379231e0efb9
+          ref: main
+          depth: 1
         includePaths:
           - skills/sandbox-stable/**/*
         newRootPath: skills/sandbox-stable
@@ -686,7 +712,8 @@ directories:
       - path: .
         git:
           url: https://github.com/cloudflare/skills.git
-          ref: cbf893b954222276bf1af57e5f23379231e0efb9
+          ref: main
+          depth: 1
         includePaths:
           - skills/turnstile-spin/**/*
         newRootPath: skills/turnstile-spin
@@ -696,7 +723,8 @@ directories:
       - path: .
         git:
           url: https://github.com/cloudflare/skills.git
-          ref: cbf893b954222276bf1af57e5f23379231e0efb9
+          ref: main
+          depth: 1
         includePaths:
           - skills/web-perf/**/*
         newRootPath: skills/web-perf
@@ -706,7 +734,8 @@ directories:
       - path: .
         git:
           url: https://github.com/cloudflare/skills.git
-          ref: cbf893b954222276bf1af57e5f23379231e0efb9
+          ref: main
+          depth: 1
         includePaths:
           - skills/workers-best-practices/**/*
         newRootPath: skills/workers-best-practices
@@ -716,7 +745,8 @@ directories:
       - path: .
         git:
           url: https://github.com/cloudflare/skills.git
-          ref: cbf893b954222276bf1af57e5f23379231e0efb9
+          ref: main
+          depth: 1
         includePaths:
           - skills/workers-development/**/*
         newRootPath: skills/workers-development
@@ -726,7 +756,8 @@ directories:
       - path: .
         git:
           url: https://github.com/cloudflare/skills.git
-          ref: cbf893b954222276bf1af57e5f23379231e0efb9
+          ref: main
+          depth: 1
         includePaths:
           - skills/workers-profiling/**/*
         newRootPath: skills/workers-profiling
@@ -736,7 +767,8 @@ directories:
       - path: .
         git:
           url: https://github.com/cloudflare/skills.git
-          ref: cbf893b954222276bf1af57e5f23379231e0efb9
+          ref: main
+          depth: 1
         includePaths:
           - skills/wrangler/**/*
         newRootPath: skills/wrangler

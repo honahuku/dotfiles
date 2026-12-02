@@ -7,7 +7,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SERVICE = ROOT / "linux" / "systemd" / "user" / "cloudflared-tunnel.service"
 
 
-def test_cloudflared_service_reads_token_from_private_file():
+def test_cloudflared_service_reads_token_from_file():
     service = SERVICE.read_text(encoding="utf-8")
 
     assert "run --token-file %h/.config/cloudflared/tunnel-token" in service

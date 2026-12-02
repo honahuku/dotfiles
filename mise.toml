@@ -4,6 +4,9 @@ min_version = "2026.10.17"
 includes = ["mise-tasks.toml"]
 
 [dotfiles]
+"~/.bashrc" = ".bashrc"
+"~/.tmux.conf" = ".tmux.conf"
+"~/.local/bin/tmux_coding_agents_usage.py" = "bin/tmux_coding_agents_usage.py"
 "~/.local/share/dotfiles/agents/skills" = { mode = "absent" }
 "~/.agents/skills" = ".agents/skills"
 "~/.codex/AGENTS.md" = ".agents/AGENTS.md"

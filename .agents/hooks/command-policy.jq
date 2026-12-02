@@ -47,7 +47,7 @@ def policy_deny($reason):
     permissionDecisionReason: $reason
   }};
 
-def deny_sensitive_commands:
+def deny_sensitive_commands_with_aws_verification($verified):
 (.tool_input.command // .tool_input.cmd // "") as $command
 | if (
     (.tool_name == "Bash" or .tool_name == "exec_command" or .tool_name == "functions.exec_command")
@@ -58,6 +58,7 @@ def deny_sensitive_commands:
     (.tool_name == "Bash" or .tool_name == "exec_command" or .tool_name == "functions.exec_command")
     and ($command | ascii_downcase | command_is("aws"))
     and (($command | aws_read_only) | not)
+    and ($verified != true)
   ) then
     {
       hookSpecificOutput: {
@@ -96,9 +97,12 @@ def deny_sensitive_commands:
     policy_deny("hookの一時無効化や差し替えは禁止。検査を迂回せず、条件の修正案を提示する。")
   elif (
     ($command | command_is("git"))
-    and ($command | test("(?:checkout.*-b|switch.*-c|worktree[[:space:]]+add.*-b|branch.*-[mM])[[:space:]]+[^[:space:]]*/[^[:space:]]*|\\bbranch[[:space:]]+(?:(?!-(?:a|r)(?:[[:space:]]|$)|--(?:list|all|remotes|contains|no-contains|merged|no-merged|points-at|show-current)(?:[=[:space:]]|$))--?[^[:space:]]+[[:space:]]+)*[^-[:space:]][^\\n;&|]*[/]"))
+    and ($command | test("(?:checkout.*-b|switch.*-c|worktree[[:space:]]+add.*-b|branch.*-[mM])[[:space:]]+[^[:space:]]*/[^[:space:]]*|\\bbranch[[:space:]]+(?:(?!-(?:a|r)(?:[[:space:]]|$)|--(?:list|all|remotes|contains|no-contains|merged|no-merged|points-at|show-current)(?:[=[:space:]]|$))--?[^[:space:]]+[[:space:]]+)*[^-[:space:]/][^[:space:]/]*/[^[:space:]]*"))
   ) then
     policy_deny("ブランチ名にスラッシュは使わない。ハイフンで区切る。")
   else
     empty
   end;
+
+def deny_sensitive_commands:
+  deny_sensitive_commands_with_aws_verification(false);

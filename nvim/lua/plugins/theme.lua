@@ -1,13 +1,19 @@
 local theme = require("platform.theme")
 
-theme.setup()
+-- LazyVimがcolorschemeを選ぶ前に、Windows/WSLの設定を反映する。
+theme.sync()
+
+vim.api.nvim_create_autocmd({ "VimEnter", "FocusGained", "VimResume" }, {
+  group = vim.api.nvim_create_augroup("dotfiles_os_theme", { clear = true }),
+  callback = theme.sync,
+})
 
 return {
   { "projekt0n/github-nvim-theme", lazy = false, priority = 1000 },
   {
     "LazyVim/LazyVim",
     opts = {
-      colorscheme = require("platform.theme").colorscheme_for(vim.o.background) or "github_dark_dimmed",
+      colorscheme = theme.colorscheme_for(vim.o.background) or "github_dark_dimmed",
     },
   },
 }
