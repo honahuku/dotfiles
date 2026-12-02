@@ -65,7 +65,7 @@ def _contains_missing_pricing(value: Any) -> bool:
 
 
 def _format_money(value: float) -> str:
-    return f"${value:,.2f}"
+    return f"${value:.2f}"
 
 
 def _budget_for_today(config: dict[str, Any]) -> float | None:
@@ -73,54 +73,48 @@ def _budget_for_today(config: dict[str, Any]) -> float | None:
     if not isinstance(budget, (int, float)) or isinstance(budget, bool):
         return None
     today = dt.datetime.now(ZoneInfo(config["timezone"])).date().isoformat()
+    resolved_budget = float(budget)
     for override in config.get("budget_overrides", []):
         if not isinstance(override, dict):
             continue
         if override.get("start_date", "") <= today <= override.get("end_date", ""):
             value = override.get("budget_usd")
             if isinstance(value, (int, float)) and not isinstance(value, bool):
-                return float(value)
-    return float(budget)
+                resolved_budget = max(resolved_budget, float(value))
+    return resolved_budget
 
 
 def format_status(cache: dict[str, Any], config: dict[str, Any]) -> str:
-    """Render cost, budget progress, pace, and data freshness explicitly."""
-    parts = ["API-est."]
-    costs_incomplete = False
-    incomplete = False
-    total = 0.0
-    for label, key in (("Claude", "claude_usd"), ("Codex", "codex_usd")):
-        value = cache.get(key)
-        if isinstance(value, (int, float)) and not isinstance(value, bool):
-            parts.append(f"{label} {_format_money(float(value))}")
-            total += float(value)
-        else:
-            parts.append(f"{label} ?")
-            costs_incomplete = True
-            incomplete = True
-
+    """Render the same single-total summary previously shown in Neovim."""
+    total = cache.get("cost_usd")
+    if not isinstance(total, (int, float)) or isinstance(total, bool):
+        claude = cache.get("claude_usd")
+        codex = cache.get("codex_usd")
+        if all(
+            isinstance(value, (int, float)) and not isinstance(value, bool)
+            for value in (claude, codex)
+        ):
+            total = float(claude) + float(codex)
+    if (
+        not isinstance(total, (int, float))
+        or isinstance(total, bool)
+        or not math.isfinite(total)
+    ):
+        return ""
     budget = _budget_for_today(config)
-    if isinstance(budget, (int, float)) and budget > 0 and not costs_incomplete:
-        parts.append(f"{math.ceil(total / budget * 100)}% budget")
-    elif budget is not None:
-        parts.append("budget ?")
-
-    pace = cache.get("pace_diff_usd")
+    if not isinstance(budget, (int, float)) or budget <= 0:
+        return ""
+    ratio = math.floor(float(total) / budget * 100 + 0.5)
+    pace = cache.get("pace_percent")
+    summary = (
+        f"󰚩 ≈{_format_money(float(total))} / 上限 {_format_money(float(budget))} "
+        f"({ratio}%"
+    )
     if isinstance(pace, (int, float)) and not isinstance(pace, bool):
-        sign = "+" if pace > 0 else "-" if pace < 0 else ""
-        parts.append(f"pace {sign}${abs(float(pace)):,.2f}")
-    else:
-        parts.append("pace ?")
-        incomplete = True
-    if incomplete:
-        parts.append("incomplete")
-    if cache.get("stale"):
-        parts.append("stale")
-    if cache.get("loading"):
-        parts.append("loading")
-    if cache.get("error"):
-        parts.append("error")
-    return " | ".join(parts)
+        diff = ratio - math.floor(float(pace) + 0.5)
+        pace_label = f"ペース {diff:+d}pt" if diff else "ペース通り"
+        summary += f", {pace_label}"
+    return f"{summary})"
 
 
 def _config_path() -> Path:
@@ -190,7 +184,34 @@ def _command_path(name: str) -> str:
 def _refresh(config: dict[str, Any], cache_path: Path) -> None:
     month = _current_month(config)
     old = _load_json(cache_path) or {}
+    if old.get("month") != month:
+        old = {}
     now = time.time()
+    previous_cost = old.get("cost_usd")
+    if not isinstance(previous_cost, (int, float)) or isinstance(previous_cost, bool):
+        claude = old.get("claude_usd")
+        codex = old.get("codex_usd")
+        if all(
+            isinstance(value, (int, float)) and not isinstance(value, bool)
+            for value in (claude, codex)
+        ):
+            previous_cost = float(claude) + float(codex)
+    previous_pace = old.get("pace_percent") if old.get("month") == month else None
+
+    def keep_previous_cost() -> None:
+        old.update(
+            {"month": month, "stale": True, "error": True, "last_attempt_at": now}
+        )
+        if isinstance(previous_cost, (int, float)) and not isinstance(
+            previous_cost, bool
+        ):
+            old["cost_usd"] = previous_cost
+        if isinstance(previous_pace, (int, float)) and not isinstance(
+            previous_pace, bool
+        ):
+            old["pace_percent"] = previous_pace
+        _atomic_json(cache_path, old)
+
     try:
         claude = monthly_cost(
             _run_json(
@@ -209,6 +230,8 @@ def _refresh(config: dict[str, Any], cache_path: Path) -> None:
             ),
             month,
         )
+        if claude is None:
+            raise RuntimeError("Claude monthly usage unavailable")
         codex = monthly_cost(
             _run_json(
                 [
@@ -224,35 +247,8 @@ def _refresh(config: dict[str, Any], cache_path: Path) -> None:
             ),
             month,
         )
-        work = _run_json([_command_path("tasks"), "work", "summary"])
-        if not isinstance(work, dict):
-            work = {}
-        target_hours = work.get("target_hours")
-        cumulative_hours = work.get("cumulative_hours")
-        pace_diff = None
-        if (
-            claude is not None
-            and codex is not None
-            and isinstance(target_hours, (int, float))
-            and isinstance(cumulative_hours, (int, float))
-            and target_hours > 0
-        ):
-            budget = float(config["monthly_budget_usd"])
-            expected_spend = budget * cumulative_hours / target_hours
-            pace_diff = round(claude + codex - expected_spend, 2)
-        _atomic_json(
-            cache_path,
-            {
-                "month": month,
-                "claude_usd": claude,
-                "codex_usd": codex,
-                "pace_diff_usd": pace_diff,
-                "updated_at": now,
-                "last_attempt_at": now,
-                "stale": False,
-                "error": claude is None or codex is None or pace_diff is None,
-            },
-        )
+        if codex is None:
+            raise RuntimeError("Codex monthly usage unavailable")
     except (
         OSError,
         RuntimeError,
@@ -261,17 +257,40 @@ def _refresh(config: dict[str, Any], cache_path: Path) -> None:
         TypeError,
         ValueError,
     ):
-        # Keep the previous amounts visible but mark them stale; silently replacing
-        # a failed refresh with zero could hide unexpectedly high usage.
-        old.update({"stale": True, "error": True, "last_attempt_at": now})
-        old.setdefault("month", month)
-        old.setdefault("claude_usd", None)
-        old.setdefault("codex_usd", None)
-        old.setdefault("pace_diff_usd", None)
-        _atomic_json(cache_path, old)
+        keep_previous_cost()
+        return
+
+    cache = {
+        "month": month,
+        "cost_usd": claude + codex,
+        "pace_percent": previous_pace,
+        "updated_at": now,
+        "last_attempt_at": now,
+        "stale": False,
+        "error": False,
+    }
+    try:
+        work = _run_json([_command_path("tasks"), "work", "summary"])
+        target_hours = work.get("target_hours") if isinstance(work, dict) else None
+        cumulative_hours = (
+            work.get("cumulative_hours") if isinstance(work, dict) else None
+        )
+        if (
+            isinstance(target_hours, (int, float))
+            and not isinstance(target_hours, bool)
+            and isinstance(cumulative_hours, (int, float))
+            and not isinstance(cumulative_hours, bool)
+            and target_hours > 0
+        ):
+            cache["pace_percent"] = math.floor(
+                cumulative_hours / target_hours * 100 + 0.5
+            )
+    except (OSError, RuntimeError, subprocess.TimeoutExpired, TypeError, ValueError):
+        cache["error"] = True
+    _atomic_json(cache_path, cache)
 
 
-def _request_refresh(config: dict[str, Any], cache_path: Path) -> None:
+def _request_refresh(cache_path: Path) -> None:
     lock = cache_path.with_suffix(".lock")
     lock.parent.mkdir(parents=True, exist_ok=True)
     try:
@@ -305,7 +324,7 @@ def main() -> int:
     config_path = _config_path()
     config = _load_json(config_path)
     if config is None:
-        print("API-est. settings missing")
+        print()
         return 0
     budget = config.get("monthly_budget_usd")
     timezone = config.get("timezone")
@@ -315,12 +334,12 @@ def main() -> int:
         or budget <= 0
         or not isinstance(timezone, str)
     ):
-        print("API-est. settings invalid")
+        print()
         return 0
     try:
         ZoneInfo(timezone)
     except (ZoneInfoNotFoundError, ValueError):
-        print("API-est. settings invalid")
+        print()
         return 0
     cache_path = _cache_path()
     if len(sys.argv) > 1 and sys.argv[1] == "--refresh":
@@ -335,20 +354,15 @@ def main() -> int:
     if cache is None or cache.get("month") != month:
         cache = {
             "month": month,
-            "claude_usd": None,
-            "codex_usd": None,
-            "pace_diff_usd": None,
-            "stale": False,
-            "error": False,
+            "cost_usd": None,
+            "pace_percent": None,
         }
     age = time.time() - float(cache.get("last_attempt_at", cache.get("updated_at", 0)))
     if age >= REFRESH_SECONDS:
         try:
-            _request_refresh(config, cache_path)
-            cache["stale"] = cache.get("updated_at") is not None
-            cache["loading"] = cache.get("updated_at") is None
+            _request_refresh(cache_path)
         except OSError:
-            cache["error"] = True
+            pass
     print(format_status(cache, config))
     return 0
 

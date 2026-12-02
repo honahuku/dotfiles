@@ -65,6 +65,24 @@ class CodingAgentsUsageTests(unittest.TestCase):
         self.assertIsNone(example["timezone"])
         self.assertEqual([], example["budget_overrides"])
 
+    def test_budget_override_preserves_the_larger_monthly_limit(self):
+        today = usage.dt.datetime.now(usage.ZoneInfo("UTC")).date().isoformat()
+
+        budget = usage._budget_for_today(
+            {
+                "monthly_budget_usd": 100,
+                "timezone": "UTC",
+                "budget_overrides": [
+                    {"start_date": today, "end_date": today, "budget_usd": 80}
+                ],
+            }
+        )
+
+        self.assertEqual(100, budget)
+
+    def test_money_format_matches_the_previous_nvim_display(self):
+        self.assertEqual("$1200.00", usage._format_money(1200))
+
     def test_tool_lookup_finds_mise_shim_when_tmux_path_is_stale(self):
         with tempfile.TemporaryDirectory() as directory:
             shim_dir = Path(directory) / "shims"
@@ -82,7 +100,13 @@ class CodingAgentsUsageTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             cache_path = Path(directory) / "usage.json"
             cache_path.write_text(
-                json.dumps({"claude_usd": 31.0, "codex_usd": 18.0}),
+                json.dumps(
+                    {
+                        "month": "2026-12",
+                        "cost_usd": 49.0,
+                        "pace_percent": 42,
+                    }
+                ),
                 encoding="utf-8",
             )
             with patch.object(usage, "_run_json", side_effect=RuntimeError("offline")):
@@ -91,8 +115,8 @@ class CodingAgentsUsageTests(unittest.TestCase):
                 )
 
             cache = json.loads(cache_path.read_text(encoding="utf-8"))
-            self.assertEqual(31.0, cache["claude_usd"])
-            self.assertEqual(18.0, cache["codex_usd"])
+            self.assertEqual(49.0, cache["cost_usd"])
+            self.assertEqual(42, cache["pace_percent"])
             self.assertTrue(cache["stale"])
             self.assertTrue(cache["error"])
 
@@ -117,9 +141,8 @@ class CodingAgentsUsageTests(unittest.TestCase):
 
             cache = json.loads(cache_path.read_text(encoding="utf-8"))
             commands = [call.args[0] for call in run_json.call_args_list]
-            self.assertEqual(20.0, cache["claude_usd"])
-            self.assertEqual(30.0, cache["codex_usd"])
-            self.assertEqual(0.0, cache["pace_diff_usd"])
+            self.assertEqual(50.0, cache["cost_usd"])
+            self.assertEqual(50, cache["pace_percent"])
             self.assertFalse(cache["stale"])
             self.assertIn("--mode", commands[0])
             self.assertIn("--timezone", commands[0])
@@ -128,70 +151,46 @@ class CodingAgentsUsageTests(unittest.TestCase):
             self.assertIn("--timezone", commands[1])
             self.assertIn("Asia/Tokyo", commands[1])
 
-    def test_status_marks_incomplete_sources_and_shows_budget_and_pace(self):
+    def test_status_matches_the_previous_nvim_summary_format(self):
         status = usage.format_status(
             {
                 "month": "2026-12",
-                "claude_usd": 12.5,
-                "codex_usd": None,
-                "pace_diff_usd": -2.0,
-                "stale": False,
-                "error": None,
+                "cost_usd": 20.5,
+                "pace_percent": 18,
+            },
+            {"monthly_budget_usd": 100, "timezone": "UTC", "budget_overrides": []},
+        )
+
+        self.assertEqual("󰚩 ≈$20.50 / 上限 $100.00 (21%, ペース +3pt)", status)
+
+    def test_status_uses_pace_as_points_and_omits_it_when_missing(self):
+        status = usage.format_status(
+            {
+                "cost_usd": 12.0,
+                "pace_percent": None,
             },
             {"monthly_budget_usd": 100, "timezone": "UTC"},
         )
 
-        self.assertIn("Claude $12.50", status)
-        self.assertIn("Codex ?", status)
-        self.assertIn("budget ?", status)
-        self.assertNotIn("13%", status)
-        self.assertIn("pace -$2.00", status)
-        self.assertIn("incomplete", status)
+        self.assertEqual("󰚩 ≈$12.00 / 上限 $100.00 (12%)", status)
 
-    def test_complete_status_shows_budget_ratio(self):
+    def test_status_combines_legacy_agent_values_without_showing_breakdown(self):
         status = usage.format_status(
             {
-                "month": "2026-12",
                 "claude_usd": 12.5,
                 "codex_usd": 8.0,
                 "pace_diff_usd": 2.0,
-                "stale": False,
-                "error": None,
             },
             {"monthly_budget_usd": 100, "timezone": "UTC"},
         )
 
-        self.assertIn("21% budget", status)
-        self.assertIn("pace +$2.00", status)
+        self.assertEqual("󰚩 ≈$20.50 / 上限 $100.00 (21%)", status)
 
-    def test_missing_work_pace_is_visible_without_hiding_known_costs(self):
-        status = usage.format_status(
-            {
-                "claude_usd": 5.0,
-                "codex_usd": 5.0,
-                "pace_diff_usd": None,
-                "stale": False,
-                "error": True,
-            },
-            {"monthly_budget_usd": 100, "timezone": "UTC"},
+    def test_status_is_empty_until_a_total_is_available(self):
+        self.assertEqual(
+            "",
+            usage.format_status(
+                {"cost_usd": None, "pace_percent": None},
+                {"monthly_budget_usd": 100, "timezone": "UTC"},
+            ),
         )
-
-        self.assertIn("10% budget", status)
-        self.assertIn("pace ?", status)
-        self.assertIn("incomplete", status)
-
-    def test_status_never_hides_stale_cache_or_refresh_failure(self):
-        status = usage.format_status(
-            {
-                "month": "2026-12",
-                "claude_usd": 12.5,
-                "codex_usd": 8.0,
-                "pace_diff_usd": None,
-                "stale": True,
-                "error": "refresh failed",
-            },
-            {"monthly_budget_usd": 100, "timezone": "UTC"},
-        )
-
-        self.assertIn("stale", status)
-        self.assertIn("error", status)
