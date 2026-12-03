@@ -25,7 +25,7 @@ Git操作を行う前に`apply-git-strategy`の`SKILL.md`を読み、対象repo�
 
 ## merge後の完了処理
 
-ユーザーがmergeを依頼したPRをmergeした後は、完了報告の前に[worktreeとブランチの整理](../apply-git-strategy/references/worktree.md#worktreeとブランチの整理)と[マージ済みブランチの整理](../apply-git-strategy/references/git-policy.md#マージ済みブランチの整理)を行う。`gh pr merge --delete-branch`が削除するのはリモートbranchであり、ローカルbranchとworktreeは別途整理する。PRのhead branchがworktreeでcheckout中なら、差分と使用状況を確認し、cleanで作業完了済みかつ未使用の場合はworktreeを外してからローカルbranchを削除する。未コミット変更や使用中など保持条件に当たる場合だけ残し、その理由を報告する。
+ユーザーがmergeを依頼したPRをmergeした後は、完了報告の前に[マージ済みブランチの整理](../apply-git-strategy/references/git-policy.md#マージ済みブランチの整理)を行う。`gh pr merge --delete-branch`が削除するのはリモートbranchであり、ローカルbranchとworktreeは別途整理する。PRのhead branchがworktreeでcheckout中なら、差分と使用状況を確認し、cleanで作業完了済みかつ未使用の場合はworktreeを外してからローカルbranchを削除する。未コミット変更や使用中など保持条件に当たる場合だけ残し、その理由を報告する。
 
 ## PR説明を書く前に
 
