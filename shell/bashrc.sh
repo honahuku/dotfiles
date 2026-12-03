@@ -128,6 +128,9 @@ if [[ -x /usr/bin/dircolors ]]; then
   alias ls='ls --color=auto'
 fi
 
+alias ll='ls -alF'
+alias la='ls -A'
+alias l='ls -CF'
 alias py='python3'
 alias lg='lazygit'
 alias gp='git push -u origin HEAD'
