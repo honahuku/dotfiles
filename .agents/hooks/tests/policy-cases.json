@@ -216,6 +216,21 @@
     "expected": "allow"
   },
   {
+    "name": "cloud-filter-log-events",
+    "input": {"tool_name": "Bash", "tool_input": {"command": "aws logs filter-log-events --log-group-name example"}},
+    "expected": "allow"
+  },
+  {
+    "name": "cloud-read-global-options",
+    "input": {"tool_name": "Bash", "tool_input": {"command": "aws --profile example --region example-1 sts get-caller-identity"}},
+    "expected": "allow"
+  },
+  {
+    "name": "cloud-write-global-options",
+    "input": {"tool_name": "Bash", "tool_input": {"command": "aws --profile example --region example-1 s3 cp ./a s3://sample-bucket"}},
+    "expected": "deny"
+  },
+  {
     "name": "cloud-wrapper",
     "input": {
       "tool_name": "Bash",

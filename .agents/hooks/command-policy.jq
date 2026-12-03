@@ -32,7 +32,7 @@ def command_is($name):
   );
 
 def aws_read_only:
-  test("(^|[[:space:]])aws([[:space:]]+--[^[:space:]]+)*[[:space:]]+[^[:space:]]+[[:space:]]+(?:describe-|list-|get-|head-|search-|lookup-|query|scan|batch-get-|validate-|simulate-|estimate-|preview-|ls(?:[[:space:]]|$))");
+  test("(^|[[:space:]])aws(?:[[:space:]]+--(?:profile|region)(?:=[^[:space:]]+|[[:space:]]+[^[:space:]]+)|[[:space:]]+--[^[:space:]]+)*[[:space:]]+[^[:space:]]+[[:space:]]+(?:describe-|list-|get-|head-|search-|lookup-|filter-log-events(?:[[:space:]]|$)|query|scan|batch-get-|validate-|simulate-|estimate-|preview-|ls(?:[[:space:]]|$))");
 
 def terraform_state_changing:
   test("(^|[[:space:]])terraform[[:space:]]+(?:apply|destroy|import|state|taint|untaint|force-unlock|workspace[[:space:]]+(?:new|delete))([[:space:]]|$)");
