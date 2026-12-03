@@ -453,7 +453,7 @@
         "command": "*** Begin Patch\n*** Delete File: /tmp/file\n*** End Patch"
       }
     },
-    "expected": "allow"
+    "expected": "deny"
   },
   {
     "name": "settings-shell-hook",

@@ -50,6 +50,11 @@ def policy_deny($reason):
 def deny_sensitive_commands_with_aws_verification($verified):
 (.tool_input.command // .tool_input.cmd // "") as $command
 | if (
+    .tool_name == "apply_patch"
+    and ($command | test("(?m)^\\*\\*\\* Delete File:"))
+  ) then
+    policy_deny("組み込みの削除パッチは使わない。対象確認後、恒常許可済みのゴミ箱移動を使う。都度の許可は不要。ゴミ箱非対応の対象は完全削除へ切り替えず報告する。")
+  elif (
     (.tool_name == "Bash" or .tool_name == "exec_command" or .tool_name == "functions.exec_command")
     and ($command | has_shell_control_operator)
   ) then
