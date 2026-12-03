@@ -12,7 +12,7 @@ description: コマンドが見つからない（command not found）、CLI・�
 | 症状・操作 | 資料 |
 | --- | --- |
 | hook拒否・不可逆操作の明示許可・手動編集の依頼 | `references/manual-handoff.md` |
-| サンドボックス内の通信・認証・権限エラー | `references/sandbox.md` |
+| hook、miseのcheck/validate、テストなど検証コマンドの失敗、サンドボックス内の通信・認証・権限エラー | `references/sandbox.md` |
 | tasks・gh・aquaの実体・ロック・認証 | `references/cli-auth-and-locks.md` |
 | Codexの設定と実際の権限の不一致 | `references/codex.md` |
 | セッションへ添付・提示された任意ファイルやWindows・WSL間のファイルの参照失敗、Windows・PowerShellの認証や編集の失敗 | `references/windows.md` |
