@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-TRASH_SCRIPT = ROOT / "shell" / "trash.sh"
+TRASH_SCRIPT = ROOT / "shell" / "functions" / "trash.sh"
 
 
 @pytest.fixture

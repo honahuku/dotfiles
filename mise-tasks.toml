@@ -6,9 +6,18 @@ run = [
   { task = "setup:system-dependencies" },
   "mise -C {{ env.HOME | quote }} install",
   "aqua -c {{ vars.public_root | default(value=config_root) | quote }}/aqua.yaml install",
+  { task = "setup:host-tools" },
   { task = "setup:files" },
 ]
 depends_post = ["skill-creator:dependencies"]
+
+["setup:host-tools"]
+description = "対象ホスト専用のCLIを導入する"
+run = '''
+if [ "$(hostname)" = "nucbox-g3" ]; then
+  aqua -c {{ config_root | quote }}/hosts/nucbox-g3/aqua.yaml install
+fi
+'''
 
 ["setup:system-dependencies"]
 description = "シェル設定に必要なOS依存を導入する"
@@ -85,6 +94,11 @@ run = [
   "aqua -c {{ config_root | quote }}/aqua.yaml exec -- rg -F 'chezmoi/.chezmoiexternal.toml' windows/mise.toml",
   "! aqua -c {{ config_root | quote }}/aqua.yaml exec -- rg -n 'wslp\\x61th|power\\x73hell' mise-tasks.toml",
   "! aqua -c {{ config_root | quote }}/aqua.yaml exec -- rg -n 'openai/codex' aqua.yaml",
+  "! aqua -c {{ config_root | quote }}/aqua.yaml exec -- rg -n 'google-antigravity/antigravity-cli' aqua.yaml",
+  "test -f hosts/nucbox-g3/aqua.yaml",
+  '''aqua -c {{ config_root | quote }}/aqua.yaml exec -- yq -e '.packages[] | select(.name == "google-antigravity/antigravity-cli@1.5.22")' hosts/nucbox-g3/aqua.yaml''',
+  """grep -F '{ task = "setup:host-tools" }' mise-tasks.toml""",
+  """grep -F 'if [ "$(hostname)" = "nucbox-g3" ]; then' mise-tasks.toml""",
   "mise -C {{ config_root | quote }}/linux dot status",
   "mise -C {{ config_root | quote }}/linux dot diff",
   "mise -C {{ config_root | quote }}/linux dot apply --dry-run",

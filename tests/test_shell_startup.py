@@ -4,7 +4,6 @@ import os
 import subprocess
 from pathlib import Path
 
-
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -14,10 +13,23 @@ def test_bash_starts_with_public_configuration(tmp_path):
     checkout.parent.mkdir(parents=True)
     checkout.symlink_to(ROOT, target_is_directory=True)
     (home / ".bashrc").symlink_to(ROOT / ".bashrc")
-    env = {**os.environ, "HOME": str(home), "PATH": "/usr/bin:/bin"}
+    fake_bin = tmp_path / "bin"
+    fake_bin.mkdir()
+    rg_command = fake_bin / "rg"
+    rg_command.write_text("#!/bin/sh\nexit 0\n")
+    rg_command.chmod(0o755)
+    env = {
+        **os.environ,
+        "HOME": str(home),
+        "PATH": f"{fake_bin}:/usr/bin:/bin",
+    }
 
     result = subprocess.run(
-        ["bash", "-ic", 'printf "loaded=%s\\n" "$DOTFILES_SHELL_LOADED"; type ll'],
+        [
+            "bash",
+            "-ic",
+            'printf "loaded=%s\\n" "$DOTFILES_SHELL_LOADED"; printf "aliases=%s,%s,%s\\n" "$(type -t ll)" "$(type -t la)" "$(type -t l)"; if [[ "$(type -t egrep)" == alias || "$(type -t fgrep)" == alias ]]; then printf "egrep/fgrep aliases remain\\n" >&2; exit 1; fi; printf "egrep/fgrep are not aliases\\n"',
+        ],
         cwd=home,
         env=env,
         capture_output=True,
@@ -27,5 +39,45 @@ def test_bash_starts_with_public_configuration(tmp_path):
 
     assert result.returncode == 0, result.stderr
     assert "loaded=1" in result.stdout
-    assert "ll is aliased" in result.stdout
+    assert "aliases=alias,alias,alias" in result.stdout
+    assert "egrep/fgrep are not aliases" in result.stdout
     assert "/home/honahuku/" not in result.stderr
+
+
+def test_aqua_global_config_is_scoped_to_nucbox_g3(tmp_path):
+    home = tmp_path / "home"
+    checkout = home / "git" / "honahuku" / "dotfiles"
+    checkout.parent.mkdir(parents=True)
+    checkout.symlink_to(ROOT, target_is_directory=True)
+    fake_bin = tmp_path / "bin"
+    fake_bin.mkdir()
+    hostname_command = fake_bin / "hostname"
+
+    for hostname, host_config in (
+        ("nucbox-g3", f":{checkout}/hosts/nucbox-g3/aqua.yaml"),
+        ("other-host", ""),
+    ):
+        hostname_command.write_text(f"#!/bin/sh\nprintf '%s\\n' {hostname}\n")
+        hostname_command.chmod(0o755)
+        env = {
+            **os.environ,
+            "HOME": str(home),
+            "PATH": f"{fake_bin}:/usr/bin:/bin",
+        }
+        result = subprocess.run(
+            [
+                "bash",
+                "-c",
+                '. "$1"; printf "%s\\n" "$AQUA_GLOBAL_CONFIG"',
+                "bash",
+                str(ROOT / "shell" / "profile.sh"),
+            ],
+            cwd=home,
+            env=env,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+
+        assert result.returncode == 0, result.stderr
+        assert result.stdout.strip() == f"{home}/aqua.yaml{host_config}"
