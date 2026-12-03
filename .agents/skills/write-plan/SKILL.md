@@ -31,5 +31,5 @@ description: 実装計画・設計・planファイルの作成や修正、計画
 ## plan file のPR
 
 - 保存先リポジトリと公開範囲を確認し、計画を複数のリポジトリへ重複保存しない。
-- 保存・編集・反映の前に`apply-git-strategy`を適用する。作業場所と同期方法は`references/worktree.md`に従う。
+- 保存・編集・反映の前に`apply-git-strategy`を適用する。作業場所と同期方法は`references/workspace.md`に従う。
 - 計画だけのPRを通常のPRにするかdraftにするかは、保存先repoの規則に従う。
