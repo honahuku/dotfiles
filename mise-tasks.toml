@@ -15,8 +15,9 @@ depends_post = ["skill-creator:dependencies"]
 ["setup:host-tools"]
 description = "対象ホスト専用のCLIを導入する"
 run = '''
-if [ "$(hostname)" = "nucbox-g3" ]; then
-  aqua -c {{ config_root | quote }}/hosts/nucbox-g3/aqua.yaml install
+host_config={{ vars.public_root | default(value=config_root) | quote }}/hosts/$(hostname)/aqua.yaml
+if [ -f "$host_config" ]; then
+  aqua -c "$host_config" install
 fi
 '''
 
@@ -118,7 +119,7 @@ run = [
   "test -f hosts/nucbox-g3/aqua.yaml",
   '''aqua -c {{ config_root | quote }}/aqua.yaml exec -- yq -e '.packages[] | select(.name == "google-antigravity/antigravity-cli@1.5.22")' hosts/nucbox-g3/aqua.yaml''',
   """grep -F '{ task = "setup:host-tools" }' mise-tasks.toml""",
-  """grep -F 'if [ "$(hostname)" = "nucbox-g3" ]; then' mise-tasks.toml""",
+  """grep -F 'if [ -f "$host_config" ]; then' mise-tasks.toml""",
   "mise -C {{ config_root | quote }}/linux dot status",
   "mise -C {{ config_root | quote }}/linux dot diff",
   "mise -C {{ config_root | quote }}/linux dot apply --dry-run",

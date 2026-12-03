@@ -3,11 +3,12 @@
 export EDITOR=nvim
 export VISUAL=nvim
 _aqua_global_config="$HOME/aqua.yaml"
-if [ "$(hostname)" = "nucbox-g3" ]; then
-  _aqua_global_config="$_aqua_global_config:$HOME/git/honahuku/dotfiles/hosts/nucbox-g3/aqua.yaml"
+_aqua_host_config="$HOME/git/honahuku/dotfiles/hosts/$(hostname)/aqua.yaml"
+if [ -f "$_aqua_host_config" ]; then
+  _aqua_global_config="$_aqua_global_config:$_aqua_host_config"
 fi
 export AQUA_GLOBAL_CONFIG="$_aqua_global_config${DOTFILES_AQUA_GLOBAL_CONFIG:+:$DOTFILES_AQUA_GLOBAL_CONFIG}"
-unset _aqua_global_config
+unset _aqua_global_config _aqua_host_config
 
 if [ -z "${BROWSER:-}" ] && command -v xdg-open >/dev/null 2>&1; then
   BROWSER=xdg-open

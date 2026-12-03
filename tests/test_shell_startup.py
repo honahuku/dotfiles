@@ -44,7 +44,7 @@ def test_bash_starts_with_public_configuration(tmp_path):
     assert "/home/honahuku/" not in result.stderr
 
 
-def test_aqua_global_config_is_scoped_to_nucbox_g3(tmp_path):
+def test_aqua_global_config_includes_existing_host_config(tmp_path):
     home = tmp_path / "home"
     checkout = home / "git" / "honahuku" / "dotfiles"
     checkout.parent.mkdir(parents=True)
@@ -55,6 +55,7 @@ def test_aqua_global_config_is_scoped_to_nucbox_g3(tmp_path):
 
     for hostname, host_config in (
         ("nucbox-g3", f":{checkout}/hosts/nucbox-g3/aqua.yaml"),
+        ("L22132", f":{checkout}/hosts/L22132/aqua.yaml"),
         ("other-host", ""),
     ):
         hostname_command.write_text(f"#!/bin/sh\nprintf '%s\\n' {hostname}\n")
