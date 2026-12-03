@@ -33,7 +33,7 @@
 - MCPで時系列データを問い合わせる期間は原則として直近14日以内で必要な範囲に絞る。期間を指定できない場合を含む詳細と例外は`check-mcp-policy`に従う。
   - `input-kousuu`による工数集計の読み取りは、`~/.agents/skills/check-mcp-policy/references/mcp-policy.md`の「工数集計の恒常例外」に従う。
 - 数値は既存ツールの計算結果を使い、追加計算には`bc -l`を使う。暗算で出さない。
-- 標準エラーや警告を隠さない。
+- 標準エラーや警告を確認し、実際の失敗・問題は隠さない。Aquaの既知のsandboxメタデータ警告は、[check-command-policy](skills/check-command-policy/references/command-policy.md#aquaの既知のsandboxメタデータ警告)に従い、ユーザー向け報告に含めない。
 - 作成・編集するテキストは末尾改行で終える。意図的な末尾の空行は保持する。
 - Bashのユーザー向け関数は`shell/functions/`に1関数1ファイルで定義し、`shell/bashrc.sh`から同ディレクトリを読み込む。関数一覧の確認は`fns`を入口にし、`bashrc.sh`へ個別のユーザー関数を追加しない。
 
