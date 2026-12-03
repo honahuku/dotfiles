@@ -28,7 +28,7 @@ def test_bash_starts_with_public_configuration(tmp_path):
         [
             "bash",
             "-ic",
-            'printf "loaded=%s\\n" "$DOTFILES_SHELL_LOADED"; printf "aliases=%s,%s,%s\\n" "$(type -t ll)" "$(type -t la)" "$(type -t l)"; if [[ "$(type -t egrep)" == alias || "$(type -t fgrep)" == alias ]]; then printf "egrep/fgrep aliases remain\\n" >&2; exit 1; fi; printf "egrep/fgrep are not aliases\\n"',
+            'printf "loaded=%s\\n" "$DOTFILES_SHELL_LOADED"; printf "aliases=%s,%s,%s\\n" "$(type -t ll)" "$(type -t la)" "$(type -t l)"; alias vim; if [[ "$(type -t egrep)" == alias || "$(type -t fgrep)" == alias ]]; then printf "egrep/fgrep aliases remain\\n" >&2; exit 1; fi; printf "egrep/fgrep are not aliases\\n"',
         ],
         cwd=home,
         env=env,
@@ -40,6 +40,7 @@ def test_bash_starts_with_public_configuration(tmp_path):
     assert result.returncode == 0, result.stderr
     assert "loaded=1" in result.stdout
     assert "aliases=alias,alias,alias" in result.stdout
+    assert "alias vim='nvim'" in result.stdout
     assert "egrep/fgrep are not aliases" in result.stdout
     assert "/home/honahuku/" not in result.stderr
 
