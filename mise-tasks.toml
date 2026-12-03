@@ -7,6 +7,7 @@ run = [
   "mise -C {{ env.HOME | quote }} install",
   "aqua -c {{ vars.public_root | default(value=config_root) | quote }}/aqua.yaml install",
   { task = "setup:files" },
+  { task = "tmux:plugins" },
 ]
 depends_post = ["skill-creator:dependencies"]
 
@@ -36,6 +37,25 @@ run = [
   "mise -C {{ config_root | quote }}/linux dot apply --yes",
   { task = "agents:check" },
 ]
+
+["tmux:plugins"]
+description = "TPMとtmux設定で宣言したプラグインを導入する"
+run = '''
+plugins_dir="$HOME/.tmux/plugins"
+tpm_dir="$plugins_dir/tpm"
+mkdir -p "$plugins_dir"
+
+if [[ ! -e "$tpm_dir" ]]; then
+  git clone --depth 1 https://github.com/tmux-plugins/tpm "$tpm_dir"
+fi
+
+if [[ ! -x "$tpm_dir/bin/install_plugins" ]]; then
+  printf '%s\n' "TPMのインストーラーが見つからないか、実行できません: $tpm_dir/bin/install_plugins" >&2
+  exit 1
+fi
+
+"$tpm_dir/bin/install_plugins"
+'''
 
 ["skills:install"]
 description = "スキルの取得・配置・検査を行い、再実行で同じ配置に揃える"
