@@ -83,3 +83,49 @@ def test_aqua_global_config_includes_existing_host_config(tmp_path):
 
         assert result.returncode == 0, result.stderr
         assert result.stdout.strip() == f"{home}/aqua.yaml{host_config}"
+
+
+def test_ag_launches_agy_only_on_nucbox_g3(tmp_path):
+    home = tmp_path / "home"
+    checkout = home / "git" / "honahuku" / "dotfiles"
+    checkout.parent.mkdir(parents=True)
+    checkout.symlink_to(ROOT, target_is_directory=True)
+    (home / ".bashrc").symlink_to(ROOT / ".bashrc")
+    fake_bin = tmp_path / "bin"
+    fake_bin.mkdir()
+    hostname_command = fake_bin / "hostname"
+    agy_command = fake_bin / "agy"
+    agy_command.write_text("#!/bin/sh\nprintf 'agy:%s\\n' \"$*\"\n")
+    agy_command.chmod(0o755)
+
+    for hostname, expected_type, expected_output in (
+        ("nucbox-g3", "alias", "agy:--version"),
+        ("L22132", "none", ""),
+        ("other-host", "none", ""),
+    ):
+        hostname_command.write_text(f"#!/bin/sh\nprintf '%s\\n' {hostname}\n")
+        hostname_command.chmod(0o755)
+        env = {
+            **os.environ,
+            "HOME": str(home),
+            "PATH": f"{fake_bin}:/usr/bin:/bin",
+        }
+        result = subprocess.run(
+            [
+                "bash",
+                "-ic",
+                'ag_type="$(type -t ag || true)"; printf "type=%s\\n" "${ag_type:-none}"; if [[ -n "$ag_type" ]]; then ag --version; fi',
+            ],
+            cwd=home,
+            env=env,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+
+        assert result.returncode == 0, result.stderr
+        assert f"type={expected_type}" in result.stdout
+        if expected_output:
+            assert expected_output in result.stdout
+        else:
+            assert "agy:" not in result.stdout
