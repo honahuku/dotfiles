@@ -12,8 +12,7 @@
 
 - dotfiles・個人ツールの変更前は、`~/.agents/skills/write-agent-instructions/references/context-policy.md`に従って情報の公開可否と保存先を判断する。本人固有の許可・判断理由も、秘匿事項がなければ共通の指示へ置く。
 - 複数端末で共有する汎用ツール・依存・設定は、秘匿情報や端末固有の条件がなければ公開dotfilesで管理する。配布先が複数であることをprivate配置の理由にしない。
-- 指示・再発防止策の保存前は`check-memory-placement`を使い、`references/memory-policy.md`に従う。常時読む必要がある規則は、担当スキルへの参照をここに設ける。
-- Codex固有の名称・パスを記載する前に、共通表現と`.agents`への配置・参照で代替できないか確認する。代替できない場合は理由と記載箇所を示し、本人の許可を得る。
+- 個別ツール固有の名称・パスの記載可否、指示・再発防止策の保存先は`write-agent-instructions`と`check-memory-placement`に従う。
 - 指示・hook・権限の制限を、別ツール、別名、ラッパー、サブエージェントで迂回しない。
 - 操作の判断は、コマンド名や「破壊的」という分類だけで一律に禁止せず、対象・影響・復旧可能性で行う。履歴改変や復旧手段のない不可逆操作は、対象・影響・復旧方法を示して本人の明示許可を得る。許可済みの操作を、削除・上書きなどの名称だけで拒否しない。具体的な判断基準は`check-command-policy`の「可逆性に基づく操作判断」に従う。
 - `terraform`・`kubectl`・AWS CLIは、読み取り・検証・planを実行できる。リソースや本番状態を変更する操作は、対象・差分・影響・復旧方法を示して明示許可を得てから実行する。本人が対象と条件を定めた恒常許可がある場合は、その範囲に従う。
@@ -22,16 +21,11 @@
 - 別のセッションや利用者が依頼対象を作業中と確認でき、競合により続行できない場合は、指数バックオフで待機と状態確認を繰り返し、作業可能になれば依頼を再開する。未コミット差分だけを作業中の証拠とせず、相互待ちを確認した場合は解消可能な作業を進め、本人の判断が必要なら状況を伝える。許可待ちを経過時間で許可とみなさない。
 - Coding Agentsが設定キー・secret名などの識別子を新規作成または変更するときは、用途・サービス・環境が分かる人間に読みやすい名前を使う。`webhook-1`や`secret-2`のように連番だけで区別する名前を選ばない。外部仕様が固定名を要求する場合は、その仕様に従う。
 - ツールは目的に合うものを選び、書き捨てスクリプトの作成・実行前に`check-command-policy`の「汎用プログラミング言語・スクリプト」を確認する。汎用言語・パッケージ実行ツール・シェルインタプリタ・実行権限の変更は、コマンド名だけを理由に禁止しない。内容・入力・対象・副作用と可逆性を確認する。
-- サンドボックス外での実行は、本人の恒常許可を含め、`check-command-policy`の「サンドボックス外での再実行」に従う。
-- hook、miseのcheck/validate、テストなどコミット・リリース前の検証が失敗したら、再試行や完了報告の前に`troubleshoot-environment`の「検証コマンドが失敗したとき」を読み、一時領域の権限とsandbox内外を調べる。許可された検証は品質確認を完了するため同資料に従って再試行する。
-- メッセージ送信、Git管理外のファイルや外部サービス上のページ・ファイルの作成・編集・削除の前は、`review-output`の`references/output-policy.md`「送信・変更の承認」を読む。Git管理ファイルの変更とGit操作は`apply-git-strategy`に従う。
-- `git rebase`などの履歴改変は、通常のrevertで戻せないため、対象と方法を示して明示許可を得る。作業場所は`apply-git-strategy`に従う。
-- 読み取りを含むGit操作の前に`apply-git-strategy`を使い、`~/.agents/skills/apply-git-strategy/references/git-policy.md`の「Git操作の許可範囲」と実行条件を確認する。依頼範囲内の追跡変更は実行し、共有履歴の改変・強制操作・依頼範囲外の変更は明示許可を得る。
+- サンドボックス外での実行、検証失敗時の再試行、メッセージ送信・Git管理外の変更、Git操作・`git rebase`等の履歴改変は、下表の対応スキルに従う。
 - `honahuku/feed-subscriber`のPRを`main`へマージした後は、最新mainからバイナリをビルドして`/usr/local/bin/feed-subscriber`へ配置し、`feed-subscriber.service`を再起動して状態と起動ログを確認する。
 - TruffleHogのエラー時は回避を試さず停止する。出力の詳細を確認して本人へ報告し、確認が届くまで作業を続けない。
-- PR・Issueへのコメント投稿は外部へ残る不可逆な操作として扱い、投稿前に文面・対象を示して明示許可を得る。`gh api`は既定で`--method GET`を使い、書き込みは明示許可がある場合だけ行う。通知の既読化・購読解除は取り消せるため、その都度の許可を要さない。
-- MCPで時系列データを問い合わせる期間は原則として直近14日以内で必要な範囲に絞る。期間を指定できない場合を含む詳細と例外は`check-mcp-policy`に従う。
-  - `input-kousuu`による工数集計の読み取りは、`~/.agents/skills/check-mcp-policy/references/mcp-policy.md`の「工数集計の恒常例外」に従う。
+- PR・Issueへのコメント投稿と`gh api`書き込みは外部へ残る不可逆な操作として明示許可を得る（`gh api`は既定で`--method GET`、通知の既読化・購読解除は許可不要）。
+- MCPで時系列データを問い合わせる期間は原則直近14日以内とする（詳細・`input-kousuu`の恒常例外は`check-mcp-policy`に従う）。
 - 数値は既存ツールの計算結果を使い、追加計算には`bc -l`を使う。暗算で出さない。
 - 標準エラーや警告を確認し、実際の失敗・問題は隠さない。Aquaの既知のsandboxメタデータ警告は、[check-command-policy](skills/check-command-policy/references/command-policy.md#aquaの既知のsandboxメタデータ警告)に従い、ユーザー向け報告に含めない。
 - 作成・編集するテキストは末尾改行で終える。意図的な末尾の空行は保持する。
@@ -77,7 +71,3 @@
 | 口調・呼称・応答方針へのフィードバック | `update-response-guidelines` |
 | 文献を根拠にする | `cite-sources` |
 | 規則違反に気付いたとき | 依頼を安全に完了できる場合は、先に完了して結果を報告する。その後`correct-rule-violations`に従って再発防止する。 |
-
-## スキルと資料の管理
-
-AGENTS.md・スキル・Coding Agents向けhookを作成・編集するときは、[write-agent-instructions](skills/write-agent-instructions/SKILL.md)の[編集前](skills/write-agent-instructions/references/design-principles.md#編集前)と[完了前](skills/write-agent-instructions/references/design-principles.md#完了前)に従う。

@@ -45,8 +45,18 @@ run = [
   { task = "skills:install" },
   { task = "setup:check" },
   "mise -C {{ config_root | quote }}/linux dot apply --yes",
+  { task = "setup:host-files" },
   { task = "agents:check" },
 ]
+
+["setup:host-files"]
+description = "対象ホスト固有の設定を配置する"
+run = '''
+host_dir={{ vars.public_root | default(value=config_root) | quote }}/hosts/$(hostname)
+if [ -f "$host_dir/mise.toml" ]; then
+  mise -C "$host_dir" dot apply --yes
+fi
+'''
 
 ["tmux:plugins"]
 description = "TPMとtmux設定で宣言したプラグインを導入する"
@@ -117,12 +127,17 @@ run = [
   "! aqua -c {{ config_root | quote }}/aqua.yaml exec -- rg -n 'openai/codex' aqua.yaml",
   "! aqua -c {{ config_root | quote }}/aqua.yaml exec -- rg -n 'google-antigravity/antigravity-cli' aqua.yaml",
   "test -f hosts/nucbox-g3/aqua.yaml",
+  "test -f hosts/nucbox-g3/agy/settings.json",
+  "test -f hosts/nucbox-g3/agy/hooks.json",
+  "test -f hosts/nucbox-g3/agy/mcp_config.json",
+  "test -f hosts/nucbox-g3/agy/skills.json",
   '''aqua -c {{ config_root | quote }}/aqua.yaml exec -- yq -e '.packages[] | select(.name == "google-antigravity/antigravity-cli@1.5.22")' hosts/nucbox-g3/aqua.yaml''',
   """grep -F '{ task = "setup:host-tools" }' mise-tasks.toml""",
   """grep -F 'if [ -f "$host_config" ]; then' mise-tasks.toml""",
   "mise -C {{ config_root | quote }}/linux dot status",
   "mise -C {{ config_root | quote }}/linux dot diff",
   "mise -C {{ config_root | quote }}/linux dot apply --dry-run",
+  "mise -C {{ config_root | quote }}/hosts/nucbox-g3 dot status",
 ]
 
 ["agents:check"]
@@ -130,10 +145,18 @@ description = "共通資料・スキル・判定処理の欠落とリンク先�
 run = [
   { task = "skills:check" },
   { task = "opencode:check" },
+  { task = "agy:check" },
   { task = "hooks:check" },
   "test ! -L ~/.local/share/dotfiles/agents/skills",
-  "test -f ~/.codex/hooks.json",
-  """mise dot status --missing --json ~/.agents/skills ~/.agents/hooks ~/.agents/prh ~/.codex/hooks.json ~/.config/opencode/opencode.jsonc | jq -e '(.files | length == 5) and (.files | all(.[]; .state == "applied" or .state == "absent"))'""",
+  """mise dot status --missing --json ~/.agents/skills ~/.agents/hooks ~/.agents/prh ~/.config/opencode/opencode.jsonc | jq -e '(.files | length == 4) and (.files | all(.[]; .state == "applied" or .state == "absent"))'""",
+]
+
+["agy:check"]
+description = "nucbox-g3向けのAntigravity設定の構文と必須項目を確認する"
+run = [
+  """jq -e '.permissions.allow and .permissions.ask and .permissions.deny' hosts/nucbox-g3/agy/settings.json""",
+  """jq -e '.mcpServers["cloudflare-api"].url == "https://mcp.cloudflare.com/mcp" and .mcpServers.notion.url == "https://mcp.notion.com/mcp" and .mcpServers.openstatus.url == "https://api.openstatus.dev/mcp"' hosts/nucbox-g3/agy/mcp_config.json""",
+  """jq -e '.entries | any(.[]; .path == "~/.agents/skills")' hosts/nucbox-g3/agy/skills.json""",
 ]
 
 ["opencode:check"]
@@ -148,9 +171,10 @@ run = [
 ["hooks:check"]
 description = "共通hookの登録漏れと拒否・通過の判定を検証する"
 run = [
-  '''jq -e '.hooks.PreToolUse as $groups | all(["Bash", "exec_command", "functions.exec_command", "apply_patch"][]; . as $tool | any($groups[]; .matcher as $pattern | $tool | test($pattern)))' .codex/hooks.json''',
+  '''jq -e '."command-and-settings-guard".PreToolUse as $groups | all(["run_command", "write_file", "edit_file"][]; . as $tool | any($groups[]; .matcher as $pattern | $tool | test($pattern)))' hosts/nucbox-g3/agy/hooks.json''',
   '''jq -e -L .agents/hooks 'include "command-policy"; include "hook-settings-policy"; all(.[]; . as $case | ([ $case.input | (deny_sensitive_commands, deny_hook_settings) ] | first | .hookSpecificOutput.permissionDecision // "allow") == $case.expected)' .agents/hooks/tests/policy-cases.json''',
   '''jq -n -e -L .agents/hooks -f .agents/hooks/tests/aws-verification-test.jq''',
+  '''jq -n -e -L .agents/hooks -f .agents/hooks/tests/agy-adapter-test.jq''',
 ]
 
 ["docs:tree"]
