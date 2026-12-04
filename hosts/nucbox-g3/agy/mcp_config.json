@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "cloudflare-api": {
+      "url": "https://mcp.cloudflare.com/mcp"
+    },
+    "notion": {
+      "url": "https://mcp.notion.com/mcp"
+    },
+    "openstatus": {
+      "url": "https://api.openstatus.dev/mcp"
+    }
+  }
+}
