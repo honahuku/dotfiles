@@ -143,6 +143,12 @@ alias npologin='codex mcp login notion-helppage'
 alias cx='codex'
 alias riselogin='codex mcp login rize'
 
+_host_bashrc="$HOME/git/honahuku/dotfiles/hosts/$(hostname)/bashrc.sh"
+if [[ -f "$_host_bashrc" ]]; then
+  . "$_host_bashrc"
+fi
+unset _host_bashrc
+
 if [[ -f "$HOME/.bash_aliases" ]]; then
   # 個別aliasは、このrepoの解析には含めない。
   # shellcheck source=/dev/null
