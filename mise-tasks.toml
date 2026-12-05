@@ -4,10 +4,10 @@ tools = { "github:aquaproj/aqua" = "2.65.0" }
 confirm = { message = "スキルと設定を配置し、管理対象ツールを導入します。", default = "no" }
 run = [
   { task = "setup:system-dependencies" },
-  "mise -C {{ env.HOME | quote }} install",
   "aqua -c {{ vars.public_root | default(value=config_root) | quote }}/aqua.yaml install",
   { task = "setup:host-tools" },
   { task = "setup:files" },
+  "mise -C {{ env.HOME | quote }} install",
   { task = "tmux:plugins" },
 ]
 depends_post = ["skill-creator:dependencies"]
@@ -24,6 +24,9 @@ fi
 ["setup:system-dependencies"]
 description = "シェル設定に必要なOS依存を導入する"
 run = '''
+if command -v gio >/dev/null 2>&1; then
+  exit 0
+fi
 if command -v apt-get >/dev/null; then
   sudo apt-get install -y --no-install-recommends --no-upgrade libglib2.0-bin
 elif command -v pacman >/dev/null; then
@@ -60,21 +63,40 @@ fi
 
 ["tmux:plugins"]
 description = "TPMとtmux設定で宣言したプラグインを導入する"
+tools = { "github:aquaproj/aqua" = "2.65.0" }
 run = '''
+set -eu
+
+public_root={{ vars.public_root | default(value=config_root) | quote }}
+aqua_root="${AQUA_ROOT_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/aquaproj-aqua}"
+export PATH="$aqua_root/bin:$HOME/.local/share/mise/shims:$PATH"
+if [ -n "${AQUA_GLOBAL_CONFIG:-}" ]; then
+  export AQUA_GLOBAL_CONFIG="$public_root/aqua.yaml:$AQUA_GLOBAL_CONFIG"
+else
+  export AQUA_GLOBAL_CONFIG="$public_root/aqua.yaml"
+fi
+
 plugins_dir="$HOME/.tmux/plugins"
 tpm_dir="$plugins_dir/tpm"
 mkdir -p "$plugins_dir"
 
-if [[ ! -e "$tpm_dir" ]]; then
+if [ ! -e "$tpm_dir" ]; then
   git clone --depth 1 https://github.com/tmux-plugins/tpm "$tpm_dir"
 fi
 
-if [[ ! -x "$tpm_dir/bin/install_plugins" ]]; then
+if [ ! -x "$tpm_dir/bin/install_plugins" ]; then
   printf '%s\n' "TPMのインストーラーが見つからないか、実行できません: $tpm_dir/bin/install_plugins" >&2
   exit 1
 fi
 
-"$tpm_dir/bin/install_plugins"
+# 既存サーバーがある場合は最新設定を読み込んでから導入・再読み込みする。
+if tmux list-sessions >/dev/null 2>&1; then
+  tmux source-file "$HOME/.tmux.conf"
+  "$tpm_dir/bin/install_plugins"
+  tmux source-file "$HOME/.tmux.conf"
+else
+  "$tpm_dir/bin/install_plugins"
+fi
 '''
 
 ["skills:install"]
@@ -123,6 +145,13 @@ run = [
   "! aqua -c {{ config_root | quote }}/aqua.yaml exec -- rg -n 'wslp\\x61th|power\\x73hell' mise-tasks.toml",
   "! aqua -c {{ config_root | quote }}/aqua.yaml exec -- rg -n 'openai/codex' aqua.yaml",
   "! aqua -c {{ config_root | quote }}/aqua.yaml exec -- rg -n 'google-antigravity/antigravity-cli' aqua.yaml",
+  "aqua -c {{ config_root | quote }}/aqua.yaml exec -- rg -q 'neovim/neovim@' aqua.yaml",
+  "aqua -c {{ config_root | quote }}/aqua.yaml exec -- rg -q 'tmux/tmux-builds@' aqua.yaml",
+  '''aqua -c {{ config_root | quote }}/aqua.yaml exec -- rg -F '"~/.config/nvim" = "nvim"' mise.toml''',
+  '''aqua -c {{ config_root | quote }}/aqua.yaml exec -- rg -F '"~/.tmux.conf" = ".tmux.conf"' mise.toml''',
+  "aqua -c {{ config_root | quote }}/aqua.yaml exec -- rg -q 'tmux-plugins/tpm' .tmux.conf",
+  "aqua -c {{ config_root | quote }}/aqua.yaml exec -- rg -q 'tmux-plugins/tmux-pain-control' .tmux.conf",
+  """grep -F '{ task = "tmux:plugins" }' mise-tasks.toml""",
   "test -f hosts/nucbox-g3/aqua.yaml",
   "test -f hosts/nucbox-g3/agy/settings.json",
   "test -f hosts/nucbox-g3/agy/mcp_config.json",
