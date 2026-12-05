@@ -4,13 +4,13 @@ on:
   pull_request:
     paths:
       - "renovate.json"
-      - "hosts/nucbox-g3/mise.toml"
+      - "**/mise.toml"
       - ".github/workflows/renovate-config.yml"
   push:
     branches: ["**"]
     paths:
       - "renovate.json"
-      - "hosts/nucbox-g3/mise.toml"
+      - "**/mise.toml"
       - ".github/workflows/renovate-config.yml"
 
 permissions:
@@ -28,7 +28,7 @@ jobs:
         run: npx --yes --package renovate -- renovate-config-validator
       - name: Extract OS packages with Renovate
         run: |
-          expected=$(grep -c '^"apt:' hosts/nucbox-g3/mise.toml)
+          expected=$(git grep -h '^"apt:' -- '*mise.toml' | wc -l)
           actual=$(npx --yes --package renovate -- renovate --platform=local --dry-run=extract | grep -c '"datasource": "deb"')
           echo "Expected $expected Debian packages; Renovate extracted $actual."
           if [[ "$actual" -ne "$expected" ]]; then
