@@ -10,7 +10,7 @@
 
 ## 常時適用する規則
 
-- dotfiles・個人ツールの変更前は、`~/.agents/skills/write-agent-instructions/references/context-policy.md`に従って情報の公開可否と保存先を判断する。本人固有の許可・判断理由も、秘匿事項がなければ共通の指示へ置く。
+- dotfiles・個人ツールの変更前は、`~/.agents/skills/write-agent-instructions/references/context-policy.md`に従って情報の公開可否と保存先を判断する。本人固有の許可・判断理由も、秘匿事項がなければ共通の指示へ置く。ホーム配下の設定ファイルは直接編集せず、リンク先とdotfiles側の管理元を確認して管理元を編集し、miseで反映する。
 - 複数端末で共有する汎用ツール・依存・設定は、秘匿情報や端末固有の条件がなければ公開dotfilesで管理する。配布先が複数であることをprivate配置の理由にしない。
 - 個別ツール固有の名称・パスの記載可否、指示・再発防止策の保存先は`write-agent-instructions`と`check-memory-placement`に従う。
 - 指示・hook・権限の制限を、別ツール、別名、ラッパー、サブエージェントで迂回しない。
