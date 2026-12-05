@@ -1,3 +1,7 @@
 gui:
   language: ja
+os:
+  # SSH接続先でも端末のクリップボードを使えるようOSC 52でコピーし、貼り付けはtmuxのバッファから読む
+  copyToClipboardCmd: 'printf "\033]52;c;%s\a" "$(printf %s {{text}} | base64 -w0)" > /dev/tty'
+  readFromClipboardCmd: 'tmux save-buffer -'
 
