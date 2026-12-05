@@ -17,7 +17,6 @@
 - 設定の編集、ツールのインストール、OSパッケージのアンインストールは、それぞれの影響と復旧可能性を確認して扱う。依頼範囲内で可逆な操作は実行し、不可逆または不確実な操作は対象と影響を示して許可を得る。
 - このリポジトリのIssueは、`.github/ISSUE_TEMPLATE/`内の用途に合うテンプレートに従う。作成・本文更新の前にテンプレートを読み、投稿直前の照合と投稿後の再取得確認を行う。
 - 調査・診断・報告では、コード・設定・ログ・一次資料・実行結果を先に観測する。観測できない事項は推測で補わず、未確認として分離する。
-- コード・設定・スクリプトを変更するときは、先に期待する挙動をテストで表現し、テストが失敗することを確認してから実装する。実装後は同じテストと既存検証を実行する。
 - パフォーマンス改善やトラブルシューティングなど、何らかの作業をするときは、Rob Pike's 5 Rules of ProgrammingのRule 1とRule 2を絶対に順守する。
     - Rule 1: “You can't tell where a program is going to spend its time. Bottlenecks occur in surprising places, so don't try to second guess and put in a speed hack until you've proven that's where the bottleneck is.” 
     - Rule 2: “Measure. Don't tune for speed until you've measured, and even then don't unless one part of the code overwhelms the rest.” 

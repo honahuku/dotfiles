@@ -1,0 +1,6 @@
+pre-commit:
+  commands:
+    symlink-review:
+      run: |
+        changes="$(git diff --cached --raw --no-renames)" || exit 1
+        printf '%s\n' "$changes" | awk '$2 == "120000" { print "シンボリックリンクの変更を本人が確認してください: " $0; found = 1 } END { if (found) exit 1 }'
