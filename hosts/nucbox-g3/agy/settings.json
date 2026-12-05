@@ -1,10 +1,9 @@
 {
   "colorScheme": "tokyo night",
-  "model": "Orchestrator (Neon)",
+  "model": "Gemini 4 Hydrogen (Medium)",
   "orchestrator": {
     "executor": "Gemini 4 Hydrogen (Medium)"
   },
-  "agentMode": "auto",
   "enableTerminalSandbox": true,
   "toolPermission": "proceed-in-sandbox",
   "notifications": true,
