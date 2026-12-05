@@ -65,7 +65,8 @@
       "command(git checkout)",
       "command(gh)",
       "command(cat)",
-      "command(opencode)"
+      "command(opencode)",
+      "command(rg)"
     ],
     "deny": [
       "command(rm)",
