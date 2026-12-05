@@ -16,6 +16,8 @@ includes = ["mise-tasks.toml"]
 "~/.lefthook-global.yml" = ".config/lefthook/global.yml"
 "~/aqua.yaml" = "aqua.yaml"
 "~/.config/nvim" = "nvim"
+"~/.local/bin/tasks" = "bin/tasks"
+"~/.config/systemd/user/cloudflared-tunnel.service" = ".config/systemd/user/cloudflared-tunnel.service"
 
 [dotfile_groups.public-agent-prh]
 root = "~/git/honahuku/dotfiles/.agents/prh"

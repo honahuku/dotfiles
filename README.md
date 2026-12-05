@@ -23,14 +23,14 @@ mise -C hosts/<hostname> bootstrap
 
 ## 差分の確認
 
-配置先の状態と差分は、対象の設定ディレクトリを指定して `mise dot status`・`mise dot diff` で確認する。
+配置先の状態と差分は `mise dot status`・`mise dot diff` で確認する。ホスト固有設定を含める場合は `-C hosts/<hostname>` を指定する。
 
 ```sh
-# Linux の共通設定と配置先の差分を確認する。
-mise -C linux dot status
-mise -C linux dot diff
+# 共通設定と配置先の差分を確認する。
+mise dot status
+mise dot diff
 
-# ホスト固有設定と配置先の差分を確認する。
+# ホスト固有設定を含めて配置先の差分を確認する。
 mise -C hosts/<hostname> dot status
 mise -C hosts/<hostname> dot diff
 

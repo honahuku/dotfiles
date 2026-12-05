@@ -1,6 +1,6 @@
 # dotfilesの作業指示
 
-- LinuxとWindowsのセットアップは、それぞれ`linux/`と`windows/`のmise設定から各OSのネイティブ機能で実行する。どちらも変更後に繰り返し実行できるよう、冪等に保つ。
+- セットアップはリポジトリ直下の`mise.toml`・`mise-tasks.toml`から実行し、変更後も繰り返し実行できるよう冪等に保つ。Windows Terminalの設定は`windows-terminal/settings.json`のみを単一ファイルとして保持する。
 - 特定ホスト固有のツール・パッケージ・シェル設定は、共通ファイルへホスト名分岐を直書きせず、`hosts/<hostname>/`配下へ分離し、共通設定やタスクから対象ホスト分だけを読み込む。
 - `README.md`には`mise run setup`と`hosts/<hostname>/`の端末ごとの設定だけを書く。`docs/`は作成しない。それ以外にこのリポジトリの方針を`README.md`へ書く必要がある場合は、トグル（`<details><summary>`）へ追記する前に、その内容と方針を本人へ伝えて確認する。
 
@@ -8,7 +8,7 @@
 - apt・pacmanなどのOSパッケージマネージャーの利用は、OS統合が必要なものとmise・aquaの導入に必要な最小限の依存に留める。導入済みの前提ツールは再導入せず、言語ランタイムやaquaで管理できるCLIをOS側へ追加しない。
 - CLIは原則aquaで管理し、バージョン指定を`aqua.yaml`に集約する。既存のRenovate連携で更新を管理するため、miseのタスク内にCLIのバージョン指定を分散させない。aquaで扱えないCLIのみ別方式を検討する。
 - gcloudは例外としてmiseのHTTPバックエンドで管理する。本体とバージョン情報はGoogle公式から取得し、非公式リポジトリのタグやフォークには依存しない。バージョンと取得設定は`.config/mise/config.toml`に集約する。
-- miseは言語ランタイム・aqua本体の管理と設定配置に使う。miseで対応できない設定配置にはchezmoiを使う。
+- miseは言語ランタイム・aqua本体の管理と設定配置に使う。
 - 外部ソフトウェアや取得スキルは、mise・aqua・vendirで管理することを基本とする。それ以外の外部Gitリポジトリ由来のファイルをコミット対象へ加える前に、上流の出典とライセンス、現在のmainで必要な理由、既存の除外設定の意図を確認する。旧worktree・stashに残っていることだけを取り込み理由にしない。必要性や出典を確認できないファイルはコミット対象に含めない。
 - 外部スキルを追加・更新するときは、取得元の公式インストール手順で配布されるファイル一式をvendirで取り込む。取得範囲の確認と定義方法は`.agents/skills/write-agent-instructions/references/external-skills.md`に従う。
 - 複数のコマンドで行う処理はmiseのタスクにまとめ、miseで対応できない場合に限りgo-taskを使う。

@@ -4,7 +4,7 @@ import tomllib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-SERVICE = ROOT / "linux" / "systemd" / "user" / "cloudflared-tunnel.service"
+SERVICE = ROOT / ".config" / "systemd" / "user" / "cloudflared-tunnel.service"
 
 
 def test_cloudflared_service_reads_token_from_file():
@@ -15,12 +15,12 @@ def test_cloudflared_service_reads_token_from_file():
     assert "Restart=on-failure" in service
 
 
-def test_linux_mise_deploys_tunnel_service():
-    config = tomllib.loads((ROOT / "linux" / "mise.toml").read_text(encoding="utf-8"))
+def test_mise_deploys_tunnel_service():
+    config = tomllib.loads((ROOT / "mise.toml").read_text(encoding="utf-8"))
 
     assert (
         config["dotfiles"]["~/.config/systemd/user/cloudflared-tunnel.service"]
-        == "systemd/user/cloudflared-tunnel.service"
+        == ".config/systemd/user/cloudflared-tunnel.service"
     )
 
 

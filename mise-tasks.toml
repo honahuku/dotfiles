@@ -47,7 +47,7 @@ description = "スキルを導入し、競合を確認して設定を配置・�
 run = [
   { task = "skills:install" },
   { task = "setup:check" },
-  "mise -C {{ config_root | quote }}/linux dot apply --yes",
+  "mise -C {{ config_root | quote }} dot apply --yes",
   { task = "setup:host-files" },
   { task = "agents:check" },
 ]
@@ -129,9 +129,10 @@ run = [
 ["setup:check"]
 description = "配置予定と競合を確認する"
 run = [
-  "test -f linux/mise.toml",
-  "test -f windows/mise.toml",
-  "test -f windows/mise-tasks.toml",
+  "test ! -e linux",
+  "test ! -e windows",
+  "test -f windows-terminal/settings.json",
+  "test -f .config/systemd/user/cloudflared-tunnel.service",
   '''aqua -c {{ config_root | quote }}/aqua.yaml exec -- yq -e '[.directories[].contents[] | select(has("git")) | .lazy == true] | all' vendir.yml''',
   '''test -z "$(git ls-files -- agents)"''',
   "test ! -e agents",
@@ -140,8 +141,6 @@ run = [
   '''aqua -c {{ config_root | quote }}/aqua.yaml exec -- rg -F 'root = "~/git/honahuku/dotfiles/.agents/prh"' mise.toml''',
   '''aqua -c {{ config_root | quote }}/aqua.yaml exec -- rg -F '"~/.local/share/dotfiles/agents/skills" = { mode = "absent" }' mise.toml''',
   '''! aqua -c {{ config_root | quote }}/aqua.yaml exec -- rg -n 'root = "~/git/honahuku/dotfiles/agents/' mise.toml''',
-  "aqua -c {{ config_root | quote }}/aqua.yaml exec -- rg -q 'run_windows' windows/mise-tasks.toml",
-  "aqua -c {{ config_root | quote }}/aqua.yaml exec -- rg -F 'chezmoi/.chezmoiexternal.toml' windows/mise.toml",
   "! aqua -c {{ config_root | quote }}/aqua.yaml exec -- rg -n 'wslp\\x61th|power\\x73hell' mise-tasks.toml",
   "! aqua -c {{ config_root | quote }}/aqua.yaml exec -- rg -n 'openai/codex' aqua.yaml",
   "! aqua -c {{ config_root | quote }}/aqua.yaml exec -- rg -n 'google-antigravity/antigravity-cli' aqua.yaml",
@@ -159,9 +158,9 @@ run = [
   '''aqua -c {{ config_root | quote }}/aqua.yaml exec -- yq -e '.packages[] | select(.name == "google-antigravity/antigravity-cli@1.5.22")' hosts/nucbox-g3/aqua.yaml''',
   """grep -F '{ task = "setup:host-tools" }' mise-tasks.toml""",
   """grep -F 'if [ -f "$host_config" ]; then' mise-tasks.toml""",
-  "mise -C {{ config_root | quote }}/linux dot status",
-  "mise -C {{ config_root | quote }}/linux dot diff",
-  "mise -C {{ config_root | quote }}/linux dot apply --dry-run",
+  "mise -C {{ config_root | quote }} dot status",
+  "mise -C {{ config_root | quote }} dot diff",
+  "mise -C {{ config_root | quote }} dot apply --dry-run",
   "mise -C {{ config_root | quote }}/hosts/nucbox-g3 dot status",
 ]
 
