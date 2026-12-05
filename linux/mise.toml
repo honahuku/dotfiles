@@ -1,3 +1,0 @@
-[dotfiles]
-"~/.local/bin/tasks" = "../bin/tasks"
-"~/.config/systemd/user/cloudflared-tunnel.service" = "systemd/user/cloudflared-tunnel.service"
