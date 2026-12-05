@@ -178,7 +178,7 @@ description = "nucbox-g3向けのAntigravity設定の構文と必須項目を確
 run = [
   """jq -e '.enableTerminalSandbox == true and .toolPermission == "proceed-in-sandbox" and (.permissions.allow | index("unsandboxed(gh pr view)") != null and index("unsandboxed(gio trash)") != null and index("unsandboxed(rm)") == null and index("command(rm)") == null) and (.permissions.ask | index("unsandboxed(gio trash --empty)") != null) and (.permissions.deny | index("command(rm)") != null and index("unsandboxed(rm)") != null)' hosts/nucbox-g3/agy/settings.json""",
   """jq -e '.mcpServers["cloudflare-api"].url == "https://mcp.cloudflare.com/mcp" and .mcpServers.notion.url == "https://mcp.notion.com/mcp" and .mcpServers.openstatus.url == "https://api.openstatus.dev/mcp"' hosts/nucbox-g3/agy/mcp_config.json""",
-  """jq -e '.entries | any(.[]; .path == "~/.agents/skills")' hosts/nucbox-g3/agy/skills.json""",
+  """jq -e '.entries | length > 0 and all(.[]; (.path | startswith("/"))) and any(.[]; .path == "/home/honahuku/.agents/skills")' hosts/nucbox-g3/agy/skills.json""",
 ]
 
 ["docs:tree"]
