@@ -1,9 +1,21 @@
 # NucBox G3のホスト固有設定とパッケージを管理する。
 [dotfiles]
+"~/.config/opencode/AGENTS.md" = "../../.agents/AGENTS.md"
+"~/.config/opencode/opencode.jsonc" = "../../.config/opencode/opencode.jsonc"
 "~/.gemini/antigravity-cli/settings.json" = "agy/settings.json"
 "~/.gemini/config/AGENTS.md" = "../../.agents/AGENTS.md"
 "~/.gemini/config/mcp_config.json" = "agy/mcp_config.json"
 "~/.gemini/config/skills.json" = "agy/skills.json"
+
+[tasks."opencode:check"]
+description = "OpenCodeの設定と配置先を確認する"
+run = [
+  """grep -F '"~/.config/opencode/AGENTS.md" = "../../.agents/AGENTS.md"' mise.toml""",
+  """grep -F '"~/.config/opencode/opencode.jsonc" = "../../.config/opencode/opencode.jsonc"' mise.toml""",
+  """jq -e '."$schema" == "https://opencode.ai/config.json" and .shell == "/bin/bash" and .skills == ["~/.agents/skills"] and .model == "openai/gpt-6-luna" and all((.policies // [])[]; .action != "provider.use" or .resource != "opencode" or .effect != "deny") and any(.permissions[]; .action == "skill" and .resource == "*" and .effect == "allow") and any(.agents.general.permissions[]; .action == "skill" and .resource == "*" and .effect == "allow") and .mcp.servers["cloudflare-api"].type == "remote" and .mcp.servers["cloudflare-api"].url == "https://mcp.cloudflare.com/mcp" and .mcp.servers.openstatus.type == "remote" and .mcp.servers.openstatus.url == "https://api.openstatus.dev/mcp"' ../../.config/opencode/opencode.jsonc""",
+  """rg --fixed-strings '"~/.agents/skills" = ".agents/skills"' ../../mise.toml""",
+  '''test -n "$(find ../../.agents/skills -mindepth 2 -maxdepth 2 -name SKILL.md -type f -print -quit)"''',
+]
 
 [bootstrap.packages]
 "apt:adduser" = "3.152" # renovate: apt
