@@ -11,6 +11,9 @@ import shutil
 import subprocess
 import sys
 import time
+import urllib.error
+import urllib.request
+from decimal import Decimal
 from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -21,6 +24,12 @@ LOCK_STALE_SECONDS = 10 * 60
 AGY_WINDOW_SECONDS = 5 * 60 * 60
 # 3p系バケットを選ぶ判定に使うモデル名の断片。
 AGY_THIRD_PARTY_MODEL_HINTS = ("claude", "gpt", "openai", "anthropic")
+DEFAULT_MODE = "agy_opencode"
+VALID_MODES = ("agy_opencode", "codex_claude")
+DEFAULT_AGY_BASE_JPY = 720.0
+DEFAULT_FX_FEE_RATE = 0.025
+FX_API_URL = "https://open.er-api.com/v6/latest/USD"
+FX_TIMEOUT_SECONDS = 10.0
 
 
 def _is_finite_number(value: Any) -> bool:
@@ -99,60 +108,147 @@ def _contains_missing_pricing(value: Any) -> bool:
     return False
 
 
-def _format_money(value: float) -> str:
-    return f"${value:.2f}"
+def _format_jpy(value: float) -> str:
+    return f"¥{math.floor(value + 0.5):,}"
+
+
+def _resolve_mode(config: dict[str, Any] | None) -> str | None:
+    if config is None:
+        return DEFAULT_MODE
+    if not isinstance(config, dict):
+        return None
+    mode = config.get("mode")
+    if mode is None:
+        return DEFAULT_MODE
+    if mode in VALID_MODES:
+        return mode
+    return None
+
+
+def _resolve_timezone(config: dict[str, Any] | None) -> dt.tzinfo:
+    if isinstance(config, dict):
+        timezone = config.get("timezone")
+        if isinstance(timezone, str) and timezone.strip():
+            try:
+                return ZoneInfo(timezone)
+            except (ZoneInfoNotFoundError, ValueError):
+                pass
+    return dt.datetime.now().astimezone().tzinfo or dt.timezone.utc
+
+
+def _timezone_name(config: dict[str, Any] | None) -> str | None:
+    if not isinstance(config, dict):
+        return None
+    timezone = config.get("timezone")
+    if not isinstance(timezone, str) or not timezone.strip():
+        return None
+    try:
+        ZoneInfo(timezone)
+    except (ZoneInfoNotFoundError, ValueError):
+        return None
+    return timezone
+
+
+def _fx_fee_rate(config: dict[str, Any] | None) -> float:
+    if isinstance(config, dict):
+        fee_rate = config.get("fx_fee_rate")
+        if _is_finite_number(fee_rate) and fee_rate >= 0:
+            return float(fee_rate)
+    return DEFAULT_FX_FEE_RATE
+
+
+def _agy_base_jpy(config: dict[str, Any] | None) -> float:
+    if isinstance(config, dict):
+        base = config.get("agy_base_jpy")
+        if _is_finite_number(base) and base >= 0:
+            return float(base)
+    return DEFAULT_AGY_BASE_JPY
+
+
+def usd_to_jpy(
+    usd: float, rate: float, fx_fee_rate: float = DEFAULT_FX_FEE_RATE
+) -> float:
+    amount = (
+        Decimal(str(usd))
+        * Decimal(str(rate))
+        * (Decimal("1") + Decimal(str(fx_fee_rate)))
+    )
+    return float(amount)
 
 
 def _budget_for_today(config: dict[str, Any]) -> float | None:
-    budget = config.get("monthly_budget_usd")
-    if not isinstance(budget, (int, float)) or isinstance(budget, bool):
+    budget = config.get("monthly_budget_jpy")
+    if not _is_finite_number(budget):
         return None
-    today = dt.datetime.now(ZoneInfo(config["timezone"])).date().isoformat()
+    today = _current_date(config)
     resolved_budget = float(budget)
     for override in config.get("budget_overrides", []):
         if not isinstance(override, dict):
             continue
         if override.get("start_date", "") <= today <= override.get("end_date", ""):
-            value = override.get("budget_usd")
-            if isinstance(value, (int, float)) and not isinstance(value, bool):
+            value = override.get("budget_jpy")
+            if _is_finite_number(value):
                 resolved_budget = max(resolved_budget, float(value))
     return resolved_budget
 
 
-def _format_monthly_body(cache: dict[str, Any], config: dict[str, Any]) -> str:
-    """月額予算の要約をアイコンなしで返す。"""
-    total = cache.get("cost_usd")
-    if not isinstance(total, (int, float)) or isinstance(total, bool):
-        claude = cache.get("claude_usd")
-        codex = cache.get("codex_usd")
-        if all(
-            isinstance(value, (int, float)) and not isinstance(value, bool)
-            for value in (claude, codex)
-        ):
-            total = float(claude) + float(codex)
+def _format_agy_opencode_body(
+    cache: dict[str, Any], config: dict[str, Any] | None
+) -> str:
+    """agyベース月額とOpenCode利用額の円換算合計を返す。"""
+    opencode_usd = cache.get("opencode_usd")
+    fx_rate = cache.get("fx_rate")
     if (
-        not isinstance(total, (int, float))
-        or isinstance(total, bool)
-        or not math.isfinite(total)
+        not _is_finite_number(opencode_usd)
+        or opencode_usd < 0
+        or not _is_finite_number(fx_rate)
+        or fx_rate <= 0
     ):
         return ""
-    budget = _budget_for_today(config)
-    if not isinstance(budget, (int, float)) or budget <= 0:
-        return ""
-    ratio = math.floor(float(total) / budget * 100 + 0.5)
-    pace = cache.get("pace_percent")
-    summary = (
-        f"≈{_format_money(float(total))} / 上限 {_format_money(float(budget))} "
-        f"({ratio}%"
+    total_jpy = _agy_base_jpy(config) + usd_to_jpy(
+        float(opencode_usd), float(fx_rate), _fx_fee_rate(config)
     )
-    if isinstance(pace, (int, float)) and not isinstance(pace, bool):
+    return f"≈{_format_jpy(total_jpy)}"
+
+
+def _format_codex_claude_body(cache: dict[str, Any], config: dict[str, Any]) -> str:
+    """月額予算の要約を円建て・アイコンなしで返す。"""
+    total_usd = cache.get("cost_usd")
+    fx_rate = cache.get("fx_rate")
+    if (
+        not _is_finite_number(total_usd)
+        or total_usd < 0
+        or not _is_finite_number(fx_rate)
+        or fx_rate <= 0
+    ):
+        return ""
+    budget_jpy = _budget_for_today(config)
+    if not _is_finite_number(budget_jpy) or budget_jpy <= 0:
+        return ""
+    total_jpy = usd_to_jpy(float(total_usd), float(fx_rate), _fx_fee_rate(config))
+    ratio = math.floor(total_jpy / budget_jpy * 100 + 0.5)
+    pace = cache.get("pace_percent")
+    summary = f"≈{_format_jpy(total_jpy)} / 上限 {_format_jpy(budget_jpy)} ({ratio}%"
+    if _is_finite_number(pace):
         diff = ratio - math.floor(float(pace) + 0.5)
         summary += f", {_format_pace_label(diff)}"
     return f"{summary})"
 
 
-def format_status(cache: dict[str, Any], config: dict[str, Any]) -> str:
-    """Render the same single-total summary previously shown in Neovim."""
+def _format_monthly_body(
+    cache: dict[str, Any], config: dict[str, Any] | None
+) -> str:
+    """設定モードに応じた月額要約をアイコンなしで返す。"""
+    mode = _resolve_mode(config)
+    if mode == "codex_claude" and isinstance(config, dict):
+        return _format_codex_claude_body(cache, config)
+    if mode == "agy_opencode":
+        return _format_agy_opencode_body(cache, config)
+    return ""
+
+
+def format_status(cache: dict[str, Any], config: dict[str, Any] | None) -> str:
+    """Render the monthly usage summary with the status icon."""
     body = _format_monthly_body(cache, config)
     return f"󰚩 {body}" if body else ""
 
@@ -286,6 +382,11 @@ def _agy_cache_path() -> Path:
     return root / "dotfiles" / "agy-usage.json"
 
 
+def _fx_cache_path() -> Path:
+    root = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache"))
+    return root / "dotfiles" / "fx-usd-jpy.json"
+
+
 def _load_json(path: Path) -> dict[str, Any] | None:
     try:
         value = json.loads(path.read_text(encoding="utf-8"))
@@ -315,8 +416,50 @@ def _run_json(command: list[str]) -> Any:
         raise RuntimeError(f"{command[0]} returned invalid JSON") from exc
 
 
-def _current_month(config: dict[str, Any]) -> str:
-    return dt.datetime.now(ZoneInfo(config["timezone"])).strftime("%Y-%m")
+def _current_month(config: dict[str, Any] | None) -> str:
+    return dt.datetime.now(_resolve_timezone(config)).strftime("%Y-%m")
+
+
+def _current_date(config: dict[str, Any] | None) -> str:
+    return dt.datetime.now(_resolve_timezone(config)).date().isoformat()
+
+
+def _fetch_usd_jpy_rate(
+    url: str = FX_API_URL, timeout: float = FX_TIMEOUT_SECONDS
+) -> float:
+    with urllib.request.urlopen(url, timeout=timeout) as response:
+        payload = json.loads(response.read().decode("utf-8"))
+    rates = payload.get("rates") if isinstance(payload, dict) else None
+    rate = rates.get("JPY") if isinstance(rates, dict) else None
+    if not _is_finite_number(rate) or rate <= 0:
+        raise ValueError("USD/JPY rate unavailable")
+    return float(rate)
+
+
+def get_usd_jpy_rate(fx_cache_path: Path, today: str) -> float | None:
+    """日次のUSD/JPYレートをキャッシュから返し、未取得・日付変更時のみ取得する。"""
+    cached = _load_json(fx_cache_path)
+    cached_rate = cached.get("rate") if isinstance(cached, dict) else None
+    has_cached_rate = _is_finite_number(cached_rate) and cached_rate > 0
+    if isinstance(cached, dict) and cached.get("date") == today and has_cached_rate:
+        return float(cached_rate)
+    try:
+        rate = _fetch_usd_jpy_rate()
+    except (
+        OSError,
+        urllib.error.URLError,
+        json.JSONDecodeError,
+        KeyError,
+        TypeError,
+        ValueError,
+        TimeoutError,
+    ):
+        return float(cached_rate) if has_cached_rate else None
+    _atomic_json(
+        fx_cache_path,
+        {"date": today, "rate": rate, "fetched_at": time.time()},
+    )
+    return rate
 
 
 def _command_path(name: str) -> str:
@@ -340,74 +483,99 @@ def _command_path(name: str) -> str:
     return name
 
 
-def _refresh(config: dict[str, Any], cache_path: Path) -> None:
+def _ccusage_monthly(
+    subcommand: str,
+    month: str,
+    config: dict[str, Any] | None,
+    extra_args: list[str] | None = None,
+) -> float:
+    command = [_command_path("ccusage"), subcommand, "monthly", "--last", "1"]
+    if extra_args:
+        command.extend(extra_args)
+    timezone = _timezone_name(config)
+    if timezone is not None:
+        command.extend(["--timezone", timezone])
+    command.append("--json")
+    cost = monthly_cost(_run_json(command), month)
+    if cost is None:
+        raise RuntimeError(f"{subcommand} monthly usage unavailable")
+    return cost
+
+
+def _refresh(
+    config: dict[str, Any] | None,
+    cache_path: Path,
+    fx_cache_path: Path | None = None,
+) -> None:
+    mode = _resolve_mode(config)
+    if mode is None:
+        return
     month = _current_month(config)
+    today = _current_date(config)
+    fx_path = _fx_cache_path() if fx_cache_path is None else fx_cache_path
     old = _load_json(cache_path) or {}
-    if old.get("month") != month:
+    if old.get("month") != month or old.get("mode") != mode:
         old = {}
     now = time.time()
-    previous_cost = old.get("cost_usd")
-    if not isinstance(previous_cost, (int, float)) or isinstance(previous_cost, bool):
-        claude = old.get("claude_usd")
-        codex = old.get("codex_usd")
-        if all(
-            isinstance(value, (int, float)) and not isinstance(value, bool)
-            for value in (claude, codex)
+
+    def keep_previous() -> None:
+        preserved = dict(old)
+        preserved.update(
+            {
+                "mode": mode,
+                "month": month,
+                "stale": True,
+                "error": True,
+                "last_attempt_at": now,
+            }
+        )
+        _atomic_json(cache_path, preserved)
+
+    fx_rate = get_usd_jpy_rate(fx_path, today)
+    if not _is_finite_number(fx_rate) or fx_rate <= 0:
+        old_rate = old.get("fx_rate")
+        fx_rate = (
+            float(old_rate)
+            if _is_finite_number(old_rate) and old_rate > 0
+            else None
+        )
+
+    if mode == "agy_opencode":
+        try:
+            if fx_rate is None:
+                raise RuntimeError("USD/JPY rate unavailable")
+            opencode_usd = _ccusage_monthly("opencode", month, config)
+        except (
+            OSError,
+            RuntimeError,
+            subprocess.TimeoutExpired,
+            KeyError,
+            TypeError,
+            ValueError,
         ):
-            previous_cost = float(claude) + float(codex)
+            keep_previous()
+            return
+        _atomic_json(
+            cache_path,
+            {
+                "mode": mode,
+                "month": month,
+                "opencode_usd": opencode_usd,
+                "fx_rate": fx_rate,
+                "updated_at": now,
+                "last_attempt_at": now,
+                "stale": False,
+                "error": False,
+            },
+        )
+        return
+
     previous_pace = old.get("pace_percent") if old.get("month") == month else None
-
-    def keep_previous_cost() -> None:
-        old.update(
-            {"month": month, "stale": True, "error": True, "last_attempt_at": now}
-        )
-        if isinstance(previous_cost, (int, float)) and not isinstance(
-            previous_cost, bool
-        ):
-            old["cost_usd"] = previous_cost
-        if isinstance(previous_pace, (int, float)) and not isinstance(
-            previous_pace, bool
-        ):
-            old["pace_percent"] = previous_pace
-        _atomic_json(cache_path, old)
-
     try:
-        claude = monthly_cost(
-            _run_json(
-                [
-                    _command_path("ccusage"),
-                    "claude",
-                    "monthly",
-                    "--last",
-                    "1",
-                    "--mode",
-                    "calculate",
-                    "--timezone",
-                    config["timezone"],
-                    "--json",
-                ]
-            ),
-            month,
-        )
-        if claude is None:
-            raise RuntimeError("Claude monthly usage unavailable")
-        codex = monthly_cost(
-            _run_json(
-                [
-                    _command_path("ccusage"),
-                    "codex",
-                    "monthly",
-                    "--last",
-                    "1",
-                    "--timezone",
-                    config["timezone"],
-                    "--json",
-                ]
-            ),
-            month,
-        )
-        if codex is None:
-            raise RuntimeError("Codex monthly usage unavailable")
+        if fx_rate is None:
+            raise RuntimeError("USD/JPY rate unavailable")
+        claude = _ccusage_monthly("claude", month, config, ["--mode", "calculate"])
+        codex = _ccusage_monthly("codex", month, config)
     except (
         OSError,
         RuntimeError,
@@ -416,12 +584,14 @@ def _refresh(config: dict[str, Any], cache_path: Path) -> None:
         TypeError,
         ValueError,
     ):
-        keep_previous_cost()
+        keep_previous()
         return
 
-    cache = {
+    cache: dict[str, Any] = {
+        "mode": mode,
         "month": month,
         "cost_usd": claude + codex,
+        "fx_rate": fx_rate,
         "pace_percent": previous_pace,
         "updated_at": now,
         "last_attempt_at": now,
@@ -435,10 +605,8 @@ def _refresh(config: dict[str, Any], cache_path: Path) -> None:
             work.get("cumulative_hours") if isinstance(work, dict) else None
         )
         if (
-            isinstance(target_hours, (int, float))
-            and not isinstance(target_hours, bool)
-            and isinstance(cumulative_hours, (int, float))
-            and not isinstance(cumulative_hours, bool)
+            _is_finite_number(target_hours)
+            and _is_finite_number(cumulative_hours)
             and target_hours > 0
         ):
             cache["pace_percent"] = math.floor(
@@ -479,23 +647,22 @@ def _request_refresh(cache_path: Path) -> None:
         raise
 
 
-def _is_monthly_budget_enabled(config: dict[str, Any] | None) -> bool:
-    """月額予算・勤怠ペース表示は、設定で明示的にオンにした端末だけで使う。"""
-    return isinstance(config, dict) and config.get("enable_monthly_budget") is True
-
-
-def _has_valid_monthly_config(config: dict[str, Any] | None) -> bool:
+def _has_valid_codex_claude_config(config: dict[str, Any] | None) -> bool:
     if not isinstance(config, dict):
         return False
-    budget = config.get("monthly_budget_usd")
-    timezone = config.get("timezone")
-    if not _is_finite_number(budget) or budget <= 0 or not isinstance(timezone, str):
+    budget = config.get("monthly_budget_jpy")
+    if not _is_finite_number(budget) or budget <= 0:
         return False
-    try:
-        ZoneInfo(timezone)
-    except (ZoneInfoNotFoundError, ValueError):
-        return False
-    return True
+    return _timezone_name(config) is not None
+
+
+def _is_monthly_active(config: dict[str, Any] | None) -> bool:
+    mode = _resolve_mode(config)
+    if mode == "agy_opencode":
+        return True
+    if mode == "codex_claude":
+        return _has_valid_codex_claude_config(config)
+    return False
 
 
 def main() -> int:
@@ -508,12 +675,11 @@ def main() -> int:
         return 0
 
     config = _load_json(_config_path())
-    monthly_enabled = _is_monthly_budget_enabled(config) and _has_valid_monthly_config(
-        config
-    )
+    mode = _resolve_mode(config)
+    monthly_active = _is_monthly_active(config)
     cache_path = _cache_path()
     if len(sys.argv) > 1 and sys.argv[1] == "--refresh":
-        if monthly_enabled:
+        if monthly_active:
             try:
                 _refresh(config, cache_path)
             finally:
@@ -521,15 +687,11 @@ def main() -> int:
         return 0
 
     parts = [format_agy_status(_load_json(_agy_cache_path()))]
-    if monthly_enabled:
+    if monthly_active and mode is not None:
         month = _current_month(config)
         cache = _load_json(cache_path)
-        if cache is None or cache.get("month") != month:
-            cache = {
-                "month": month,
-                "cost_usd": None,
-                "pace_percent": None,
-            }
+        if cache is None or cache.get("month") != month or cache.get("mode") != mode:
+            cache = {"mode": mode, "month": month}
         age = time.time() - float(
             cache.get("last_attempt_at", cache.get("updated_at", 0))
         )

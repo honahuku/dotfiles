@@ -62,8 +62,10 @@ class CodingAgentsUsageTests(unittest.TestCase):
         )
         example = json.loads(example_path.read_text(encoding="utf-8"))
 
-        self.assertFalse(example["enable_monthly_budget"])
-        self.assertIsNone(example["monthly_budget_usd"])
+        self.assertEqual("agy_opencode", example["mode"])
+        self.assertEqual(720, example["agy_base_jpy"])
+        self.assertIsNone(example["monthly_budget_jpy"])
+        self.assertEqual(0.025, example["fx_fee_rate"])
         self.assertIsNone(example["timezone"])
         self.assertEqual([], example["budget_overrides"])
 
@@ -72,18 +74,20 @@ class CodingAgentsUsageTests(unittest.TestCase):
 
         budget = usage._budget_for_today(
             {
-                "monthly_budget_usd": 100,
+                "monthly_budget_jpy": 15000,
                 "timezone": "UTC",
                 "budget_overrides": [
-                    {"start_date": today, "end_date": today, "budget_usd": 80}
+                    {"start_date": today, "end_date": today, "budget_jpy": 12000}
                 ],
             }
         )
 
-        self.assertEqual(100, budget)
+        self.assertEqual(15000, budget)
 
-    def test_money_format_matches_the_previous_nvim_display(self):
-        self.assertEqual("$1200.00", usage._format_money(1200))
+    def test_jpy_format_and_fee_rate_conversion(self):
+        self.assertEqual("¥720", usage._format_jpy(720))
+        self.assertEqual("¥1,235", usage._format_jpy(1234.6))
+        self.assertAlmostEqual(1537.5, usage.usd_to_jpy(10.0, 150.0, 0.025))
 
     def test_tool_lookup_finds_mise_shim_when_tmux_path_is_stale(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -101,23 +105,40 @@ class CodingAgentsUsageTests(unittest.TestCase):
     def test_refresh_failure_keeps_old_amounts_and_marks_cache_stale(self):
         with tempfile.TemporaryDirectory() as directory:
             cache_path = Path(directory) / "usage.json"
+            fx_path = Path(directory) / "fx.json"
+            fx_path.write_text(
+                json.dumps({"date": "2026-12-05", "rate": 150.0}),
+                encoding="utf-8",
+            )
             cache_path.write_text(
                 json.dumps(
                     {
+                        "mode": "codex_claude",
                         "month": "2026-12",
                         "cost_usd": 49.0,
+                        "fx_rate": 150.0,
                         "pace_percent": 42,
                     }
                 ),
                 encoding="utf-8",
             )
-            with patch.object(usage, "_run_json", side_effect=RuntimeError("offline")):
+            with (
+                patch.object(usage, "get_usd_jpy_rate", return_value=150.0),
+                patch.object(usage, "_run_json", side_effect=RuntimeError("offline")),
+            ):
                 usage._refresh(
-                    {"monthly_budget_usd": 100, "timezone": "Asia/Tokyo"}, cache_path
+                    {
+                        "mode": "codex_claude",
+                        "monthly_budget_jpy": 15000,
+                        "timezone": "Asia/Tokyo",
+                    },
+                    cache_path,
+                    fx_path,
                 )
 
             cache = json.loads(cache_path.read_text(encoding="utf-8"))
             self.assertEqual(49.0, cache["cost_usd"])
+            self.assertEqual(150.0, cache["fx_rate"])
             self.assertEqual(42, cache["pace_percent"])
             self.assertTrue(cache["stale"])
             self.assertTrue(cache["error"])
@@ -130,20 +151,28 @@ class CodingAgentsUsageTests(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as directory:
             cache_path = Path(directory) / "usage.json"
-            with patch.object(
-                usage, "_run_json", side_effect=[claude, codex, work]
-            ) as run_json:
+            fx_path = Path(directory) / "fx.json"
+            with (
+                patch.object(usage, "get_usd_jpy_rate", return_value=150.0),
+                patch.object(
+                    usage, "_run_json", side_effect=[claude, codex, work]
+                ) as run_json,
+            ):
                 usage._refresh(
                     {
-                        "monthly_budget_usd": 100,
+                        "mode": "codex_claude",
+                        "monthly_budget_jpy": 15000,
                         "timezone": "Asia/Tokyo",
                     },
                     cache_path,
+                    fx_path,
                 )
 
             cache = json.loads(cache_path.read_text(encoding="utf-8"))
             commands = [call.args[0] for call in run_json.call_args_list]
+            self.assertEqual("codex_claude", cache["mode"])
             self.assertEqual(50.0, cache["cost_usd"])
+            self.assertEqual(150.0, cache["fx_rate"])
             self.assertEqual(50, cache["pace_percent"])
             self.assertFalse(cache["stale"])
             self.assertIn("--mode", commands[0])
@@ -153,59 +182,155 @@ class CodingAgentsUsageTests(unittest.TestCase):
             self.assertIn("--timezone", commands[1])
             self.assertIn("Asia/Tokyo", commands[1])
 
-    def test_status_matches_the_previous_nvim_summary_format(self):
+    def test_refresh_agy_opencode_fetches_opencode_monthly_and_fx_rate(self):
+        month = usage._current_month({"timezone": "Asia/Tokyo"})
+        opencode = {"monthly": [{"month": month, "totalCost": 10.0}]}
+
+        with tempfile.TemporaryDirectory() as directory:
+            cache_path = Path(directory) / "usage.json"
+            fx_path = Path(directory) / "fx.json"
+            with (
+                patch.object(usage, "get_usd_jpy_rate", return_value=150.0),
+                patch.object(usage, "_run_json", return_value=opencode) as run_json,
+            ):
+                usage._refresh({"timezone": "Asia/Tokyo"}, cache_path, fx_path)
+
+            cache = json.loads(cache_path.read_text(encoding="utf-8"))
+            command = run_json.call_args.args[0]
+            self.assertEqual("agy_opencode", cache["mode"])
+            self.assertEqual(10.0, cache["opencode_usd"])
+            self.assertEqual(150.0, cache["fx_rate"])
+            self.assertFalse(cache["stale"])
+            self.assertEqual("opencode", command[1])
+            self.assertEqual("monthly", command[2])
+            self.assertIn("--json", command)
+
+    def test_status_formats_codex_claude_in_jpy_with_pace(self):
+        # 20.0 * 150.0 * 1.025 = 3075円, 上限 15000円 -> 21%
         status = usage.format_status(
             {
+                "mode": "codex_claude",
                 "month": "2026-12",
-                "cost_usd": 20.5,
+                "cost_usd": 20.0,
+                "fx_rate": 150.0,
                 "pace_percent": 18,
             },
-            {"monthly_budget_usd": 100, "timezone": "UTC", "budget_overrides": []},
+            {
+                "mode": "codex_claude",
+                "monthly_budget_jpy": 15000,
+                "timezone": "UTC",
+                "budget_overrides": [],
+            },
         )
 
-        self.assertEqual("󰚩 ≈$20.50 / 上限 $100.00 (21%, ペース +3pt)", status)
+        self.assertEqual("󰚩 ≈¥3,075 / 上限 ¥15,000 (21%, ペース +3pt)", status)
 
-    def test_status_uses_pace_as_points_and_omits_it_when_missing(self):
+    def test_status_omits_pace_when_missing(self):
         status = usage.format_status(
             {
-                "cost_usd": 12.0,
+                "cost_usd": 10.0,
+                "fx_rate": 150.0,
                 "pace_percent": None,
             },
-            {"monthly_budget_usd": 100, "timezone": "UTC"},
+            {"mode": "codex_claude", "monthly_budget_jpy": 15000, "timezone": "UTC"},
         )
 
-        self.assertEqual("󰚩 ≈$12.00 / 上限 $100.00 (12%)", status)
+        self.assertEqual("󰚩 ≈¥1,538 / 上限 ¥15,000 (10%)", status)
 
-    def test_status_combines_legacy_agent_values_without_showing_breakdown(self):
-        status = usage.format_status(
-            {
-                "claude_usd": 12.5,
-                "codex_usd": 8.0,
-                "pace_diff_usd": 2.0,
-            },
-            {"monthly_budget_usd": 100, "timezone": "UTC"},
-        )
-
-        self.assertEqual("󰚩 ≈$20.50 / 上限 $100.00 (21%)", status)
-
-    def test_status_is_empty_until_a_total_is_available(self):
+    def test_status_is_empty_until_cost_and_fx_are_available(self):
         self.assertEqual(
             "",
             usage.format_status(
-                {"cost_usd": None, "pace_percent": None},
-                {"monthly_budget_usd": 100, "timezone": "UTC"},
+                {"cost_usd": None, "fx_rate": 150.0, "pace_percent": None},
+                {"mode": "codex_claude", "monthly_budget_jpy": 15000, "timezone": "UTC"},
             ),
         )
+        self.assertEqual(
+            "",
+            usage.format_status(
+                {"cost_usd": 10.0, "fx_rate": None, "pace_percent": None},
+                {"mode": "codex_claude", "monthly_budget_jpy": 15000, "timezone": "UTC"},
+            ),
+        )
+
+    def test_status_formats_agy_opencode_with_base_720_jpy(self):
+        # 720 + 10.0 * 150.0 * 1.025 = 720 + 1537.5 = 2257.5 -> ¥2,258
+        status = usage.format_status(
+            {"opencode_usd": 10.0, "fx_rate": 150.0},
+            None,
+        )
+        self.assertEqual("󰚩 ≈¥2,258", status)
+
+        zero_status = usage.format_status(
+            {"opencode_usd": 0.0, "fx_rate": 150.0},
+            None,
+        )
+        self.assertEqual("󰚩 ≈¥720", zero_status)
+
+
+class FxRateCacheTests(unittest.TestCase):
+    def test_uses_cached_rate_for_same_day_without_fetching(self):
+        with tempfile.TemporaryDirectory() as directory:
+            fx_path = Path(directory) / "fx-usd-jpy.json"
+            fx_path.write_text(
+                json.dumps({"date": "2026-12-05", "rate": 152.5}),
+                encoding="utf-8",
+            )
+            with patch.object(usage, "_fetch_usd_jpy_rate") as fetch:
+                rate = usage.get_usd_jpy_rate(fx_path, "2026-12-05")
+
+            self.assertEqual(152.5, rate)
+            fetch.assert_not_called()
+
+    def test_fetches_and_caches_rate_on_new_day(self):
+        with tempfile.TemporaryDirectory() as directory:
+            fx_path = Path(directory) / "fx-usd-jpy.json"
+            fx_path.write_text(
+                json.dumps({"date": "2026-12-04", "rate": 150.0}),
+                encoding="utf-8",
+            )
+            with patch.object(usage, "_fetch_usd_jpy_rate", return_value=153.25):
+                rate = usage.get_usd_jpy_rate(fx_path, "2026-12-05")
+
+            self.assertEqual(153.25, rate)
+            saved = json.loads(fx_path.read_text(encoding="utf-8"))
+            self.assertEqual("2026-12-05", saved["date"])
+            self.assertEqual(153.25, saved["rate"])
+
+    def test_keeps_previous_cache_when_fetch_fails(self):
+        with tempfile.TemporaryDirectory() as directory:
+            fx_path = Path(directory) / "fx-usd-jpy.json"
+            fx_path.write_text(
+                json.dumps({"date": "2026-12-04", "rate": 150.0}),
+                encoding="utf-8",
+            )
+            with patch.object(
+                usage, "_fetch_usd_jpy_rate", side_effect=OSError("network error")
+            ):
+                rate = usage.get_usd_jpy_rate(fx_path, "2026-12-05")
+
+            self.assertEqual(150.0, rate)
+            saved = json.loads(fx_path.read_text(encoding="utf-8"))
+            self.assertEqual("2026-12-04", saved["date"])
+            self.assertEqual(150.0, saved["rate"])
+
+    def test_returns_none_when_fetch_fails_without_cache(self):
+        with tempfile.TemporaryDirectory() as directory:
+            fx_path = Path(directory) / "fx-usd-jpy.json"
+            with patch.object(
+                usage, "_fetch_usd_jpy_rate", side_effect=OSError("network error")
+            ):
+                self.assertIsNone(usage.get_usd_jpy_rate(fx_path, "2026-12-05"))
 
 
 class MonthlyPaceLabelTests(unittest.TestCase):
     def test_zero_difference_is_shown_as_plus_minus_zero(self):
         status = usage.format_status(
-            {"cost_usd": 10.0, "pace_percent": 10},
-            {"monthly_budget_usd": 100, "timezone": "UTC"},
+            {"cost_usd": 10.0, "fx_rate": 150.0, "pace_percent": 10},
+            {"mode": "codex_claude", "monthly_budget_jpy": 15375, "timezone": "UTC"},
         )
 
-        self.assertEqual("󰚩 ≈$10.00 / 上限 $100.00 (10%, ペース +-0pt)", status)
+        self.assertEqual("󰚩 ≈¥1,538 / 上限 ¥15,375 (10%, ペース +-0pt)", status)
         self.assertNotIn("ペース通り", status)
 
 
@@ -401,7 +526,14 @@ class FormatAgyStatusTests(unittest.TestCase):
 
 
 class MainTests(unittest.TestCase):
-    def _run_main(self, argv, config=None, agy_cache=None, stdin=""):
+    def _run_main(
+        self,
+        argv,
+        config=None,
+        agy_cache=None,
+        monthly_cache=None,
+        stdin="",
+    ):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             if config is not None:
@@ -416,18 +548,11 @@ class MainTests(unittest.TestCase):
                 (cache_dir / "agy-usage.json").write_text(
                     json.dumps(agy_cache), encoding="utf-8"
                 )
-            monthly_month = usage._current_month({"timezone": "UTC"})
-            (cache_dir / "coding-agents-usage.json").write_text(
-                json.dumps(
-                    {
-                        "month": monthly_month,
-                        "cost_usd": 20.5,
-                        "pace_percent": 18,
-                        "last_attempt_at": usage.time.time(),
-                    }
-                ),
-                encoding="utf-8",
-            )
+            if monthly_cache is not None:
+                (cache_dir / "coding-agents-usage.json").write_text(
+                    json.dumps(monthly_cache),
+                    encoding="utf-8",
+                )
             env = {
                 "XDG_CONFIG_HOME": str(root / "config"),
                 "XDG_CACHE_HOME": str(root / "cache"),
@@ -454,51 +579,73 @@ class MainTests(unittest.TestCase):
             recorded_at=now,
         )
 
-    def test_default_shows_agy_without_any_config(self):
+    def _fresh_opencode_cache(self):
+        return {
+            "mode": "agy_opencode",
+            "month": usage._current_month(None),
+            "opencode_usd": 10.0,
+            "fx_rate": 150.0,
+            "last_attempt_at": usage.time.time(),
+        }
+
+    def _fresh_codex_claude_cache(self):
+        return {
+            "mode": "codex_claude",
+            "month": usage._current_month({"timezone": "UTC"}),
+            "cost_usd": 20.0,
+            "fx_rate": 150.0,
+            "pace_percent": 18,
+            "last_attempt_at": usage.time.time(),
+        }
+
+    def test_default_shows_agy_and_opencode_jpy_without_config(self):
+        code, out, request_refresh, _, _ = self._run_main(
+            [],
+            agy_cache=self._fresh_agy_cache(),
+            monthly_cache=self._fresh_opencode_cache(),
+        )
+
+        self.assertEqual(0, code)
+        self.assertRegex(out, r"^󰚩 21% \(ペース [+-]\d+pt\) \| ≈¥2,258\n$")
+        request_refresh.assert_not_called()
+
+    def test_default_triggers_refresh_when_cache_is_missing(self):
         code, out, request_refresh, _, _ = self._run_main(
             [], agy_cache=self._fresh_agy_cache()
         )
 
         self.assertEqual(0, code)
         self.assertRegex(out, r"^󰚩 21% \(ペース [+-]\d+pt\)\n$")
-        request_refresh.assert_not_called()
+        request_refresh.assert_called_once()
 
-    def test_monthly_budget_is_off_unless_enabled(self):
+    def test_codex_claude_requires_valid_jpy_budget_and_timezone(self):
         for config in (
-            {"monthly_budget_usd": 100, "timezone": "UTC"},
-            {"enable_monthly_budget": False, "monthly_budget_usd": 100, "timezone": "UTC"},
+            {"mode": "codex_claude", "timezone": "UTC"},
+            {"mode": "codex_claude", "monthly_budget_jpy": 15000},
         ):
             with self.subTest(config=config):
                 _, out, request_refresh, _, _ = self._run_main(
-                    [], config=config, agy_cache=self._fresh_agy_cache()
+                    [],
+                    config=config,
+                    agy_cache=self._fresh_agy_cache(),
+                    monthly_cache=self._fresh_codex_claude_cache(),
                 )
-                self.assertNotIn("$", out)
+                self.assertNotIn("¥", out)
                 request_refresh.assert_not_called()
 
-    def test_enabled_monthly_budget_is_appended_after_agy(self):
+    def test_codex_claude_mode_shows_jpy_budget_and_pace(self):
         config = {
-            "enable_monthly_budget": True,
-            "monthly_budget_usd": 100,
+            "mode": "codex_claude",
+            "monthly_budget_jpy": 15000,
             "timezone": "UTC",
         }
         _, out, _, _, _ = self._run_main(
-            [], config=config, agy_cache=self._fresh_agy_cache()
+            [],
+            config=config,
+            monthly_cache=self._fresh_codex_claude_cache(),
         )
 
-        self.assertRegex(
-            out,
-            r"^󰚩 21% \(ペース [+-]\d+pt\) \| ≈\$20\.50 / 上限 \$100\.00 \(21%, ペース \+3pt\)\n$",
-        )
-
-    def test_enabled_monthly_budget_alone_keeps_previous_format(self):
-        config = {
-            "enable_monthly_budget": True,
-            "monthly_budget_usd": 100,
-            "timezone": "UTC",
-        }
-        _, out, _, _, _ = self._run_main([], config=config)
-
-        self.assertEqual("󰚩 ≈$20.50 / 上限 $100.00 (21%, ペース +3pt)\n", out)
+        self.assertEqual("󰚩 ≈¥3,075 / 上限 ¥15,000 (21%, ペース +3pt)\n", out)
 
     def test_record_flag_prints_nothing_and_exits_zero_even_for_bad_input(self):
         payload = json.dumps({"quota": {"gemini-5h": {"remaining_fraction": 0.5}}})
@@ -512,12 +659,52 @@ class MainTests(unittest.TestCase):
         code, out, _, _, _ = self._run_main(["--record-agy-statusline"], stdin="oops")
         self.assertEqual((0, ""), (code, out))
 
-    def test_refresh_runs_only_when_monthly_budget_is_enabled(self):
-        base = {"monthly_budget_usd": 100, "timezone": "UTC"}
-        _, _, _, refresh, _ = self._run_main(["--refresh"], config=base)
+    def test_refresh_runs_for_default_and_valid_codex_claude(self):
+        _, _, _, refresh, _ = self._run_main(["--refresh"])
+        refresh.assert_called_once()
+
+        _, _, _, refresh, _ = self._run_main(
+            ["--refresh"], config={"mode": "codex_claude", "timezone": "UTC"}
+        )
         refresh.assert_not_called()
 
         _, _, _, refresh, _ = self._run_main(
-            ["--refresh"], config={**base, "enable_monthly_budget": True}
+            ["--refresh"],
+            config={
+                "mode": "codex_claude",
+                "monthly_budget_jpy": 15000,
+                "timezone": "UTC",
+            },
         )
         refresh.assert_called_once()
+
+
+class LiveCcusageIntegrationTests(unittest.TestCase):
+    def test_live_ccusage_opencode_monthly_is_parseable(self):
+        config = {"timezone": "Asia/Tokyo"}
+        month = usage._current_month(config)
+
+        cost = usage._ccusage_monthly("opencode", month, config)
+
+        self.assertIsInstance(cost, float)
+        self.assertGreaterEqual(cost, 0.0)
+
+    def test_live_refresh_agy_opencode_updates_cache_without_mocking_ccusage(self):
+        config = {"timezone": "Asia/Tokyo"}
+        today = usage._current_date(config)
+        with tempfile.TemporaryDirectory() as directory:
+            cache_path = Path(directory) / "coding-agents-usage.json"
+            fx_path = Path(directory) / "fx-usd-jpy.json"
+            fx_path.write_text(
+                json.dumps({"date": today, "rate": 150.0}),
+                encoding="utf-8",
+            )
+
+            usage._refresh(config, cache_path, fx_path)
+
+            cache = json.loads(cache_path.read_text(encoding="utf-8"))
+            self.assertEqual("agy_opencode", cache["mode"])
+            self.assertFalse(cache["stale"])
+            self.assertFalse(cache["error"])
+            self.assertGreaterEqual(cache["opencode_usd"], 0.0)
+            self.assertEqual(150.0, cache["fx_rate"])

@@ -1,6 +1,8 @@
 {
-  "enable_monthly_budget": false,
-  "monthly_budget_usd": null,
+  "mode": "agy_opencode",
+  "agy_base_jpy": 720,
+  "monthly_budget_jpy": null,
+  "fx_fee_rate": 0.025,
   "timezone": null,
   "budget_overrides": []
 }
