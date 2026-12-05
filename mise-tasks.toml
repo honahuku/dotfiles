@@ -131,7 +131,7 @@ description = "配置予定と競合を確認する"
 run = [
   "test ! -e linux",
   "test ! -e windows",
-  "test -f windows-terminal/settings.json",
+  "test -f hosts/windows/settings.json",
   "test -f .config/systemd/user/cloudflared-tunnel.service",
   '''aqua -c {{ config_root | quote }}/aqua.yaml exec -- yq -e '[.directories[].contents[] | select(has("git")) | .lazy == true] | all' vendir.yml''',
   '''test -z "$(git ls-files -- agents)"''',
