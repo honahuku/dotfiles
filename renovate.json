@@ -11,10 +11,10 @@
     {
       "customType": "regex",
       "managerFilePatterns": [
-        "/^hosts\\/nucbox-g3\\/mise\\.toml$/"
+        "/(^|\\/)mise\\.toml$/"
       ],
       "matchStrings": [
-        "(?m)^\"apt:(?<depName>[a-z0-9][a-z0-9+.-]*)\" = \"(?<currentValue>[^\"]+)\" # renovate: apt$"
+        "(?m)^\"apt:(?<depName>[a-z0-9][a-z0-9+.-]*)\" = \"(?<currentValue>[^\"]+)\"$"
       ],
       "datasourceTemplate": "deb",
       "versioningTemplate": "deb",
@@ -123,17 +123,14 @@
       "automerge": true
     },
     {
-      "description": "NucBox G3 の Debian パッケージ更新を一つのPRにまとめ、自動マージしない",
+      "description": "mise.toml の apt パッケージ更新を一つのPRにまとめ、自動マージしない",
       "matchDepTypes": [
         "apt"
       ],
       "matchDatasources": [
         "deb"
       ],
-      "matchFileNames": [
-        "hosts/nucbox-g3/mise.toml"
-      ],
-      "groupName": "NucBox G3 Debian packages",
+      "groupName": "mise.toml apt packages",
       "automerge": false,
       "minimumReleaseAgeBehaviour": "timestamp-optional",
       "registryUrls": [
