@@ -45,7 +45,30 @@
       "unsandboxed(gio trash)",
       "unsandboxed(trash)",
       "unsandboxed(trash-put)",
-      "unsandboxed(xdg-trash)"
+      "unsandboxed(xdg-trash)",
+      "command(git ls-files)",
+      "command(date)",
+      "command(python3 -m unittest tests/test_coding_agents_usage.py)",
+      "command(git -C /home/honahuku/git/honahuku/dotfiles log --oneline -3)",
+      "command(git -C /tmp/feat-tmux-agy-usage status --short --branch)",
+      "command(mise)",
+      "command(git -C /tmp/feat-tmux-agy-usage rev-parse --short HEAD)",
+      "command(git -C /home/honahuku/git/honahuku/dotfiles rev-parse --short feat-tmux-agy-usage)",
+      "command(uv run --with pytest pytest tests/test_cloudflared_config.py tests/test_tmux_setup.py)",
+      "command(aqua)",
+      "command(git -C /home/honahuku/git/honahuku/dotfiles log --oneline -5 main)",
+      "command(git -C /home/honahuku/git/honahuku/dotfiles diff --name-status 072c4e4 main)",
+      "command(git -C /home/honahuku/git/honahuku/dotfiles status --short --branch)",
+      "command(npx --yes --package prh -- prh --rules ~/.agents/prh/rules-technical-ja.yml README.md)",
+      "command(python3 /home/honahuku/git/honahuku/dotfiles/.agents/skills/yomiyasu/scripts/yomiyasu_lint.py README.md)",
+      "command(git -C /tmp/feat-tmux-agy-usage switch -c feat-tmux-agy-usage)",
+      "command(git add)",
+      "command(lefthook)",
+      "command(git log)",
+      "command(git -C /tmp/feat-tmux-agy-usage add -- bin/tmux_coding_agents_usage.py config/coding-agents-usage.json.example hosts/nucbox-g3/agy/settings.json mise-tasks.toml tests/test_coding_agents_usage.py)",
+      "command(git -C /tmp/feat-tmux-agy-usage diff --cached --name-status)",
+      "command(git reflog)",
+      "command(git checkout)"
     ],
     "ask": [
       "command(gio trash --empty)",
@@ -63,5 +86,6 @@
       "command(regex:.*(?:--no-verify\\b|LEFTHOOK(?:_EXCLUDE)?=|SKIP=|core\\.hooksPath=).*)",
       "unsandboxed(regex:.*(?:--no-verify\\b|LEFTHOOK(?:_EXCLUDE)?=|SKIP=|core\\.hooksPath=).*)"
     ]
-  }
+  },
+  "useG1Credits": true
 }
