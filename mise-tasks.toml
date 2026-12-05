@@ -168,10 +168,9 @@ run = [
 description = "共通資料・スキル・判定処理の欠落とリンク先の相違を検出する"
 run = [
   { task = "skills:check" },
-  { task = "opencode:check" },
   { task = "agy:check" },
   "test ! -L ~/.local/share/dotfiles/agents/skills",
-  """mise dot status --missing --json ~/.agents/skills ~/.agents/prh ~/.config/opencode/opencode.jsonc | jq -e '(.files | length == 3) and (.files | all(.[]; .state == "applied" or .state == "absent"))'""",
+  """mise dot status --missing --json ~/.agents/skills ~/.agents/prh | jq -e '(.files | length == 2) and (.files | all(.[]; .state == "applied" or .state == "absent"))'""",
 ]
 
 ["agy:check"]
@@ -180,15 +179,6 @@ run = [
   """jq -e '.enableTerminalSandbox == true and .toolPermission == "proceed-in-sandbox" and (.permissions.allow | index("unsandboxed(gh pr view)") != null and index("unsandboxed(gio trash)") != null and index("unsandboxed(rm)") == null and index("command(rm)") == null) and (.permissions.ask | index("unsandboxed(gio trash --empty)") != null) and (.permissions.deny | index("command(rm)") != null and index("unsandboxed(rm)") != null)' hosts/nucbox-g3/agy/settings.json""",
   """jq -e '.mcpServers["cloudflare-api"].url == "https://mcp.cloudflare.com/mcp" and .mcpServers.notion.url == "https://mcp.notion.com/mcp" and .mcpServers.openstatus.url == "https://api.openstatus.dev/mcp"' hosts/nucbox-g3/agy/mcp_config.json""",
   """jq -e '.entries | any(.[]; .path == "~/.agents/skills")' hosts/nucbox-g3/agy/skills.json""",
-]
-
-["opencode:check"]
-description = "OpenCodeのグローバル設定に必要なモデル、権限、MCPサーバーとスキーマを確認する"
-run = [
-  """grep -F '"~/.config/opencode/AGENTS.md" = ".agents/AGENTS.md"' mise.toml""",
-  """jq -e '."$schema" == "https://opencode.ai/config.json" and .shell == "/bin/bash" and .skills == ["~/.agents/skills"] and .model == "openai/gpt-6-luna" and all((.policies // [])[]; .action != "provider.use" or .resource != "opencode" or .effect != "deny") and any(.permissions[]; .action == "skill" and .resource == "*" and .effect == "allow") and any(.agents.general.permissions[]; .action == "skill" and .resource == "*" and .effect == "allow") and .mcp.servers["cloudflare-api"].type == "remote" and .mcp.servers["cloudflare-api"].url == "https://mcp.cloudflare.com/mcp" and .mcp.servers.openstatus.type == "remote" and .mcp.servers.openstatus.url == "https://api.openstatus.dev/mcp"' .config/opencode/opencode.jsonc""",
-  """aqua -c {{ config_root | quote }}/aqua.yaml exec -- rg --fixed-strings '"~/.agents/skills" = ".agents/skills"' mise.toml""",
-  '''test -n "$(find .agents/skills -mindepth 2 -maxdepth 2 -name SKILL.md -type f -print -quit)"''',
 ]
 
 ["docs:tree"]
