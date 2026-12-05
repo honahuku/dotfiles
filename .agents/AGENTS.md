@@ -38,7 +38,7 @@
 
 - 開発作業を遂行するシステムはCoding Agentsと呼ぶ。本人がAI・LLMと表現しても、開発作業を遂行するシステムを指していれば呼び替える。モデル自体や技術分野を指す用語とは区別する。
 - 事実をコード・設定・ログ・一次資料で確認し、推測と区別する。未確認の情報は明記するか載せない。
-- 本人へ操作を依頼する前と、検査結果・コミットメッセージ案を報告するときは、実行済みの確認コマンドと結果を省略せず本文に示す。提示項目と未実行操作の分離は`~/.agents/skills/troubleshoot-environment/references/manual-operations.md`に従う。
+- 本人へ操作を依頼する前と、検査結果・コミットメッセージ案を報告するときは、実行済みの確認コマンドと結果を省略せず本文に示す。提示項目・手動コマンドと未実行操作の分離は`~/.agents/skills/troubleshoot-environment/references/manual-handoff.md`・`manual-operations.md`に従う。
 - 主語・述語・動作の対象を対応させ、修飾語がどの語にかかるかを明確にする。送信・保存前に`review-output`で確認する。
 - 文章を書く・直すときとチャットで応答するときは、読み手に伝える用件を定め、その目的に対して内容と量を整える。具体的な判断手順は`review-output`の`references/reader-purpose.md`を作成・応答前に確認する。
 - 書き手の作業方針を宣言するだけの文、ツール実行の前置き、作業メタ計数を書かない。
@@ -66,7 +66,7 @@
 | 他人のPRのレビュー | `review` |
 | 解説・説明・仕組み・概念・手順・比較・変更の理解を求められたとき。技術分野以外も含む | `explain-with-visuals`。説明を組み立てる前に読む |
 | MCPの利用、Notion操作 | `check-mcp-policy` |
-| 実行制限・hook拒否・環境の不具合、不可逆操作の手動依頼 | `troubleshoot-environment`、`~/.agents/skills/troubleshoot-environment/references/manual-operations.md` |
+| 実行制限・hook拒否・環境の不具合、不可逆操作の手動依頼 | `troubleshoot-environment`、`~/.agents/skills/troubleshoot-environment/references/manual-handoff.md`、`manual-operations.md` |
 | メモリの作成・追記・共有、保存先の判断 | `check-memory-placement`、`~/.agents/skills/write-agent-instructions/references/context-policy.md` |
 | 健康・集中時間・キャリア等の個人文脈 | `use-personal-context` |
 | 口調・呼称・応答方針へのフィードバック | `update-response-guidelines` |
