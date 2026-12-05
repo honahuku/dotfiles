@@ -2,10 +2,10 @@
 
 ## セットアップ・再適用
 
-[mise](https://mise.jdx.dev/installing-mise.html) を導入後、リポジトリ直下で実行する。冪等設計のため、初回セットアップも設定変更後の再適用も同じコマンドを使う。
+- [Installing mise | mise-en-place - https://mise.jdx.dev/installing-mise.html](https://mise.jdx.dev/installing-mise.html) を参考に mise をインストールする
+- 以下をリポジトリトリ直下で実行。冪等になるよう設計しているため初回セットアップも設定変更後の再適用も同じコマンドを使う。
 
 ```sh
-# Linux の共通ツール・設定と、現在ホスト向けの aqua.yaml・mise.toml（[dotfiles]）をまとめて反映する。
 mise run setup
 ```
 
@@ -19,4 +19,22 @@ mise run setup
 ```sh
 # mise run setup に含めないホスト固有の OS パッケージを導入するときだけ実行する。
 mise -C hosts/<hostname> bootstrap
+```
+
+## 差分の確認
+
+配置先の状態と差分は、対象の設定ディレクトリを指定して `mise dot status`・`mise dot diff` で確認する。
+
+```sh
+# Linux の共通設定と配置先の差分を確認する。
+mise -C linux dot status
+mise -C linux dot diff
+
+# ホスト固有設定と配置先の差分を確認する。
+mise -C hosts/<hostname> dot status
+mise -C hosts/<hostname> dot diff
+
+# 既存ファイルとの競合時は、対象パスを絞って差分を確認してからシンボリックリンクへ切り替える。
+mise -C hosts/<hostname> dot diff <対象パス>
+mise -C hosts/<hostname> dot apply --force --yes <対象パス>
 ```
