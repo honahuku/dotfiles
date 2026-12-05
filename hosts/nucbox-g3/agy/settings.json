@@ -1,22 +1,11 @@
 {
   "colorScheme": "tokyo night",
+  "enableTerminalSandbox": true,
   "model": "Gemini 4 Hydrogen (Medium)",
+  "notifications": true,
   "orchestrator": {
     "executor": "Gemini 4 Hydrogen (Medium)"
   },
-  "enableTerminalSandbox": true,
-  "toolPermission": "proceed-in-sandbox",
-  "notifications": true,
-  "statusLine": {
-    "type": "command",
-    "command": "~/.local/bin/tmux_coding_agents_usage.py --record-agy-statusline",
-    "enabled": true,
-    "stack_with_default": true
-  },
-  "trustedWorkspaces": [
-    "/home/honahuku/git/honahuku",
-    "/home/honahuku/sandbox"
-  ],
   "permissions": {
     "allow": [
       "mcp(notion/notion-fetch)",
@@ -31,7 +20,6 @@
       "unsandboxed(git checkout)",
       "unsandboxed(git fetch)",
       "unsandboxed(git add)",
-      "unsandboxed(gh)",
       "unsandboxed(gh pr view)",
       "unsandboxed(gh pr list)",
       "unsandboxed(gh pr diff)",
@@ -74,13 +62,10 @@
       "command(git -C /tmp/feat-tmux-agy-usage add -- bin/tmux_coding_agents_usage.py config/coding-agents-usage.json.example hosts/nucbox-g3/agy/settings.json mise-tasks.toml tests/test_coding_agents_usage.py)",
       "command(git -C /tmp/feat-tmux-agy-usage diff --cached --name-status)",
       "command(git reflog)",
-      "command(git checkout)"
-    ],
-    "ask": [
-      "command(gio trash --empty)",
-      "command(gio trash --restore)",
-      "unsandboxed(gio trash --empty)",
-      "unsandboxed(gio trash --restore)"
+      "command(git checkout)",
+      "command(gh)",
+      "command(cat)",
+      "command(opencode)"
     ],
     "deny": [
       "command(rm)",
@@ -91,7 +76,25 @@
       "unsandboxed(/bin/rm)",
       "command(regex:.*(?:--no-verify\\b|LEFTHOOK(?:_EXCLUDE)?=|SKIP=|core\\.hooksPath=).*)",
       "unsandboxed(regex:.*(?:--no-verify\\b|LEFTHOOK(?:_EXCLUDE)?=|SKIP=|core\\.hooksPath=).*)"
+    ],
+    "ask": [
+      "command(gio trash --empty)",
+      "command(gio trash --restore)",
+      "unsandboxed(gio trash --empty)",
+      "unsandboxed(gio trash --restore)"
     ]
   },
+  "statusLine": {
+    "type": "command",
+    "command": "~/.local/bin/tmux_coding_agents_usage.py --record-agy-statusline",
+    "enabled": true,
+    "stack_with_default": true
+  },
+  "toolPermission": "proceed-in-sandbox",
+  "trustedWorkspaces": [
+    "/home/honahuku/git/honahuku",
+    "/home/honahuku/sandbox",
+    "/home/honahuku/git/honahuku/mcp-servers"
+  ],
   "useG1Credits": true
 }
