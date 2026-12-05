@@ -25,6 +25,8 @@ worktreeパスの表示形式は、`review-output`の`references/output-policy.m
 
 - Git管理ファイルの編集・削除は、依頼された作業の範囲で、`workspace.md`に従って選んだworktree内で実行できる。削除前は対象の内容・参照先・削除理由を確認し、本人の既存変更を破棄しない。ステージ・commit・merge・pushの許可条件は、本資料の「Git操作の許可範囲」に従う。
 
+- コミット対象にシンボリックリンクの追加・変更がある場合は停止し、対象を示して本人に確認を依頼する。検査が拒否した変更は、許可を得た場合でもhookを迂回しない。
+
 - merge・switch・checkout・reset・restoreなどでファイルが削除・上書きされる場合も、対象と差分を事前に確認する。merge前は`git diff --name-status HEAD..<target>`で影響を確認する。通常のrevertで戻せる依頼範囲内の変更は実行し、既存の未コミット変更を破棄する操作や履歴改変には個別の明示許可を得る。
 
 - Git管理外のファイルの作成・編集・削除は、`review-output`の`references/output-policy.md`「送信・変更の承認」と、`check-command-policy`の可逆性判断に従う。復旧可能性が不確実または不可逆な変更に限り、対象・影響・復旧方法を示して明示許可を得る。削除方法は実際の環境と管理元を確認して選ぶ。

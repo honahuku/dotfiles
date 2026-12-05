@@ -1,6 +1,7 @@
 extends:
   - .config/lefthook/plain-output.yml
   - .config/lefthook/global.yml
+  - .config/lefthook/symlink-review.yml
 
 pre-commit:
   commands:
