@@ -1,4 +1,5 @@
 {
+  "enable_monthly_budget": false,
   "monthly_budget_usd": null,
   "timezone": null,
   "budget_overrides": []

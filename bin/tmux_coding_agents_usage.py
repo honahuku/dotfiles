@@ -17,6 +17,41 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 REFRESH_SECONDS = 15 * 60
 LOCK_STALE_SECONDS = 10 * 60
+# agyの5時間クォータ枠。開始時刻が取得できないため、リセット時刻から逆算する。
+AGY_WINDOW_SECONDS = 5 * 60 * 60
+# 3p系バケットを選ぶ判定に使うモデル名の断片。
+AGY_THIRD_PARTY_MODEL_HINTS = ("claude", "gpt", "openai", "anthropic")
+
+
+def _is_finite_number(value: Any) -> bool:
+    return (
+        isinstance(value, (int, float))
+        and not isinstance(value, bool)
+        and math.isfinite(value)
+    )
+
+
+def _format_pace_label(diff: int) -> str:
+    """ペース差を符号付きで表す。差が0でも「ペース通り」にはしない。"""
+    if diff == 0:
+        return "ペース +-0pt"
+    return f"ペース {diff:+d}pt"
+
+
+def _parse_iso_timestamp(value: Any) -> float | None:
+    """タイムゾーン付きISO 8601文字列をUNIX秒へ変換する。"""
+    if not isinstance(value, str) or not value.strip():
+        return None
+    text = value.strip()
+    if text.endswith("Z"):
+        text = f"{text[:-1]}+00:00"
+    try:
+        parsed = dt.datetime.fromisoformat(text)
+    except ValueError:
+        return None
+    if parsed.tzinfo is None:
+        return None
+    return parsed.timestamp()
 
 
 def monthly_cost(report: Any, month: str) -> float | None:
@@ -84,8 +119,8 @@ def _budget_for_today(config: dict[str, Any]) -> float | None:
     return resolved_budget
 
 
-def format_status(cache: dict[str, Any], config: dict[str, Any]) -> str:
-    """Render the same single-total summary previously shown in Neovim."""
+def _format_monthly_body(cache: dict[str, Any], config: dict[str, Any]) -> str:
+    """月額予算の要約をアイコンなしで返す。"""
     total = cache.get("cost_usd")
     if not isinstance(total, (int, float)) or isinstance(total, bool):
         claude = cache.get("claude_usd")
@@ -107,14 +142,133 @@ def format_status(cache: dict[str, Any], config: dict[str, Any]) -> str:
     ratio = math.floor(float(total) / budget * 100 + 0.5)
     pace = cache.get("pace_percent")
     summary = (
-        f"󰚩 ≈{_format_money(float(total))} / 上限 {_format_money(float(budget))} "
+        f"≈{_format_money(float(total))} / 上限 {_format_money(float(budget))} "
         f"({ratio}%"
     )
     if isinstance(pace, (int, float)) and not isinstance(pace, bool):
         diff = ratio - math.floor(float(pace) + 0.5)
-        pace_label = f"ペース {diff:+d}pt" if diff else "ペース通り"
-        summary += f", {pace_label}"
+        summary += f", {_format_pace_label(diff)}"
     return f"{summary})"
+
+
+def format_status(cache: dict[str, Any], config: dict[str, Any]) -> str:
+    """Render the same single-total summary previously shown in Neovim."""
+    body = _format_monthly_body(cache, config)
+    return f"󰚩 {body}" if body else ""
+
+
+def extract_agy_5h_quota(
+    payload: Any, now: float | None = None
+) -> dict[str, Any] | None:
+    """agyのstatusLine入力から5時間クォータのバケットを1つ選んで正規化する。"""
+    if not isinstance(payload, dict) or not isinstance(payload.get("quota"), dict):
+        return None
+    candidates = {
+        key: entry
+        for key, entry in payload["quota"].items()
+        if isinstance(key, str)
+        and key.endswith("-5h")
+        and isinstance(entry, dict)
+        and entry.get("disabled") is not True
+        and _is_finite_number(entry.get("remaining_fraction"))
+    }
+    if not candidates:
+        return None
+    model = payload.get("model")
+    model_text = ""
+    if isinstance(model, dict):
+        model_text = " ".join(
+            str(model.get(name, "")).lower() for name in ("id", "display_name")
+        )
+    if "3p-5h" in candidates and any(
+        hint in model_text for hint in AGY_THIRD_PARTY_MODEL_HINTS
+    ):
+        key = "3p-5h"
+    elif "gemini-5h" in candidates:
+        key = "gemini-5h"
+    else:
+        key = next(iter(candidates))
+    entry = candidates[key]
+    reset_time = entry.get("reset_time")
+    reset_in_seconds = entry.get("reset_in_seconds")
+    start_time = entry.get("start_time", entry.get("window_start"))
+    return {
+        "bucket": key,
+        "remaining_fraction": min(1.0, max(0.0, float(entry["remaining_fraction"]))),
+        "reset_time": reset_time if _parse_iso_timestamp(reset_time) is not None else None,
+        "reset_in_seconds": (
+            int(reset_in_seconds)
+            if _is_finite_number(reset_in_seconds) and reset_in_seconds >= 0
+            else None
+        ),
+        "start_time": start_time if _parse_iso_timestamp(start_time) is not None else None,
+        "recorded_at": time.time() if now is None else float(now),
+    }
+
+
+def record_agy_statusline(
+    raw_stdin: str, cache_path: Path, now: float | None = None
+) -> bool:
+    """statusLineの入力を保存する。不正な入力では既存キャッシュを保持する。"""
+    try:
+        payload = json.loads(raw_stdin)
+    except (json.JSONDecodeError, TypeError):
+        return False
+    record = extract_agy_5h_quota(payload, now=now)
+    if record is None:
+        return False
+    try:
+        _atomic_json(cache_path, record)
+    except OSError:
+        return False
+    return True
+
+
+def format_agy_status(
+    cache: dict[str, Any] | None, now: float | None = None
+) -> str:
+    """agyの5時間枠の使用率とペース差をアイコンなしで返す。"""
+    if not isinstance(cache, dict) or not _is_finite_number(
+        cache.get("remaining_fraction")
+    ):
+        return ""
+    remaining_fraction = min(1.0, max(0.0, float(cache["remaining_fraction"])))
+    used_percent = math.floor((1.0 - remaining_fraction) * 100 + 0.5)
+    current = time.time() if now is None else float(now)
+    reset_at = _parse_iso_timestamp(cache.get("reset_time"))
+    recorded_at = cache.get("recorded_at")
+    reset_in = cache.get("reset_in_seconds")
+    if (
+        reset_at is None
+        and _is_finite_number(recorded_at)
+        and _is_finite_number(reset_in)
+        and reset_in >= 0
+    ):
+        reset_at = float(recorded_at) + float(reset_in)
+    if reset_at is not None and reset_at <= current:
+        # リセット後に古い使用率を出し続けないため非表示にする。
+        return ""
+    summary = f"{used_percent}%"
+    if reset_at is None:
+        return summary
+    start_at = _parse_iso_timestamp(cache.get("start_time"))
+    window = (
+        reset_at - start_at
+        if start_at is not None and start_at < reset_at
+        else float(AGY_WINDOW_SECONDS)
+    )
+    remaining = reset_at - current
+    if 0 < remaining <= window:
+        elapsed_percent = math.floor((window - remaining) / window * 100 + 0.5)
+        summary += f" ({_format_pace_label(used_percent - elapsed_percent)})"
+    return summary
+
+
+def combine_status_parts(parts: list[str]) -> str:
+    non_empty = [part for part in parts if part]
+    if not non_empty:
+        return ""
+    return f"󰚩 {' | '.join(non_empty)}"
 
 
 def _config_path() -> Path:
@@ -125,6 +279,11 @@ def _config_path() -> Path:
 def _cache_path() -> Path:
     root = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache"))
     return root / "dotfiles" / "coding-agents-usage.json"
+
+
+def _agy_cache_path() -> Path:
+    root = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache"))
+    return root / "dotfiles" / "agy-usage.json"
 
 
 def _load_json(path: Path) -> dict[str, Any] | None:
@@ -320,50 +479,67 @@ def _request_refresh(cache_path: Path) -> None:
         raise
 
 
-def main() -> int:
-    config_path = _config_path()
-    config = _load_json(config_path)
-    if config is None:
-        print()
-        return 0
+def _is_monthly_budget_enabled(config: dict[str, Any] | None) -> bool:
+    """月額予算・勤怠ペース表示は、設定で明示的にオンにした端末だけで使う。"""
+    return isinstance(config, dict) and config.get("enable_monthly_budget") is True
+
+
+def _has_valid_monthly_config(config: dict[str, Any] | None) -> bool:
+    if not isinstance(config, dict):
+        return False
     budget = config.get("monthly_budget_usd")
     timezone = config.get("timezone")
-    if (
-        isinstance(budget, bool)
-        or not isinstance(budget, (int, float))
-        or budget <= 0
-        or not isinstance(timezone, str)
-    ):
-        print()
-        return 0
+    if not _is_finite_number(budget) or budget <= 0 or not isinstance(timezone, str):
+        return False
     try:
         ZoneInfo(timezone)
     except (ZoneInfoNotFoundError, ValueError):
-        print()
-        return 0
-    cache_path = _cache_path()
-    if len(sys.argv) > 1 and sys.argv[1] == "--refresh":
+        return False
+    return True
+
+
+def main() -> int:
+    if len(sys.argv) > 1 and sys.argv[1] == "--record-agy-statusline":
+        # agyは連続失敗でstatusLineを無効化するため、何があっても0で終える。
         try:
-            _refresh(config, cache_path)
-        finally:
-            cache_path.with_suffix(".lock").unlink(missing_ok=True)
+            record_agy_statusline(sys.stdin.read(), _agy_cache_path())
+        except Exception:
+            pass
         return 0
 
-    month = _current_month(config)
-    cache = _load_json(cache_path)
-    if cache is None or cache.get("month") != month:
-        cache = {
-            "month": month,
-            "cost_usd": None,
-            "pace_percent": None,
-        }
-    age = time.time() - float(cache.get("last_attempt_at", cache.get("updated_at", 0)))
-    if age >= REFRESH_SECONDS:
-        try:
-            _request_refresh(cache_path)
-        except OSError:
-            pass
-    print(format_status(cache, config))
+    config = _load_json(_config_path())
+    monthly_enabled = _is_monthly_budget_enabled(config) and _has_valid_monthly_config(
+        config
+    )
+    cache_path = _cache_path()
+    if len(sys.argv) > 1 and sys.argv[1] == "--refresh":
+        if monthly_enabled:
+            try:
+                _refresh(config, cache_path)
+            finally:
+                cache_path.with_suffix(".lock").unlink(missing_ok=True)
+        return 0
+
+    parts = [format_agy_status(_load_json(_agy_cache_path()))]
+    if monthly_enabled:
+        month = _current_month(config)
+        cache = _load_json(cache_path)
+        if cache is None or cache.get("month") != month:
+            cache = {
+                "month": month,
+                "cost_usd": None,
+                "pace_percent": None,
+            }
+        age = time.time() - float(
+            cache.get("last_attempt_at", cache.get("updated_at", 0))
+        )
+        if age >= REFRESH_SECONDS:
+            try:
+                _request_refresh(cache_path)
+            except OSError:
+                pass
+        parts.append(_format_monthly_body(cache, config))
+    print(combine_status_parts(parts))
     return 0
 
 

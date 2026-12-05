@@ -1,4 +1,5 @@
 import importlib.util
+import io
 import json
 import os
 import tempfile
@@ -61,6 +62,7 @@ class CodingAgentsUsageTests(unittest.TestCase):
         )
         example = json.loads(example_path.read_text(encoding="utf-8"))
 
+        self.assertFalse(example["enable_monthly_budget"])
         self.assertIsNone(example["monthly_budget_usd"])
         self.assertIsNone(example["timezone"])
         self.assertEqual([], example["budget_overrides"])
@@ -194,3 +196,328 @@ class CodingAgentsUsageTests(unittest.TestCase):
                 {"monthly_budget_usd": 100, "timezone": "UTC"},
             ),
         )
+
+
+class MonthlyPaceLabelTests(unittest.TestCase):
+    def test_zero_difference_is_shown_as_plus_minus_zero(self):
+        status = usage.format_status(
+            {"cost_usd": 10.0, "pace_percent": 10},
+            {"monthly_budget_usd": 100, "timezone": "UTC"},
+        )
+
+        self.assertEqual("󰚩 ≈$10.00 / 上限 $100.00 (10%, ペース +-0pt)", status)
+        self.assertNotIn("ペース通り", status)
+
+
+NOW = 1_000_000.0
+
+
+def _agy_cache(**overrides):
+    cache = {
+        "bucket": "gemini-5h",
+        "remaining_fraction": 0.79,
+        "reset_time": None,
+        "reset_in_seconds": None,
+        "start_time": None,
+        "recorded_at": NOW,
+    }
+    cache.update(overrides)
+    return cache
+
+
+def _iso(timestamp):
+    return usage.dt.datetime.fromtimestamp(timestamp, usage.dt.timezone.utc).isoformat()
+
+
+class ExtractAgyQuotaTests(unittest.TestCase):
+    def test_prefers_gemini_bucket_and_clamps_fraction(self):
+        record = usage.extract_agy_5h_quota(
+            {
+                "quota": {
+                    "gemini-weekly": {"remaining_fraction": 0.1},
+                    "3p-5h": {"remaining_fraction": 0.2},
+                    "gemini-5h": {
+                        "remaining_fraction": 1.5,
+                        "reset_time": "2026-12-05T10:31:00Z",
+                        "reset_in_seconds": 600,
+                    },
+                }
+            },
+            now=NOW,
+        )
+
+        self.assertEqual("gemini-5h", record["bucket"])
+        self.assertEqual(1.0, record["remaining_fraction"])
+        self.assertEqual("2026-12-05T10:31:00Z", record["reset_time"])
+        self.assertEqual(600, record["reset_in_seconds"])
+        self.assertEqual(NOW, record["recorded_at"])
+
+    def test_uses_third_party_bucket_for_third_party_model(self):
+        record = usage.extract_agy_5h_quota(
+            {
+                "model": {"id": "claude-sonnet", "display_name": "Claude"},
+                "quota": {
+                    "gemini-5h": {"remaining_fraction": 0.9},
+                    "3p-5h": {"remaining_fraction": 0.4},
+                },
+            }
+        )
+
+        self.assertEqual("3p-5h", record["bucket"])
+
+    def test_falls_back_to_any_enabled_five_hour_bucket(self):
+        record = usage.extract_agy_5h_quota(
+            {
+                "quota": {
+                    "gemini-5h": {"remaining_fraction": 0.9, "disabled": True},
+                    "other-5h": {"remaining_fraction": 0.3},
+                }
+            }
+        )
+
+        self.assertEqual("other-5h", record["bucket"])
+
+    def test_keeps_explicit_start_time(self):
+        record = usage.extract_agy_5h_quota(
+            {
+                "quota": {
+                    "gemini-5h": {
+                        "remaining_fraction": 0.5,
+                        "start_time": "2026-12-05T05:31:00Z",
+                    }
+                }
+            }
+        )
+
+        self.assertEqual("2026-12-05T05:31:00Z", record["start_time"])
+
+    def test_rejects_missing_or_invalid_quota(self):
+        for payload in (
+            None,
+            {},
+            {"quota": []},
+            {"quota": {"gemini-weekly": {"remaining_fraction": 0.5}}},
+            {"quota": {"gemini-5h": {"remaining_fraction": True}}},
+            {"quota": {"gemini-5h": {"remaining_fraction": float("nan")}}},
+            {"quota": {"gemini-5h": {}}},
+        ):
+            with self.subTest(payload=payload):
+                self.assertIsNone(usage.extract_agy_5h_quota(payload))
+
+
+class RecordAgyStatuslineTests(unittest.TestCase):
+    def test_writes_cache_for_valid_payload(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "agy.json"
+            payload = {"quota": {"gemini-5h": {"remaining_fraction": 0.5}}}
+
+            self.assertTrue(
+                usage.record_agy_statusline(json.dumps(payload), path, now=NOW)
+            )
+
+            saved = json.loads(path.read_text(encoding="utf-8"))
+            self.assertEqual(0.5, saved["remaining_fraction"])
+
+    def test_invalid_input_keeps_existing_cache(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "agy.json"
+            path.write_text('{"remaining_fraction": 0.1}', encoding="utf-8")
+
+            for raw in ("", "not json", "{}", '{"quota": {}}'):
+                with self.subTest(raw=raw):
+                    self.assertFalse(usage.record_agy_statusline(raw, path))
+                    self.assertEqual(
+                        {"remaining_fraction": 0.1},
+                        json.loads(path.read_text(encoding="utf-8")),
+                    )
+
+
+class FormatAgyStatusTests(unittest.TestCase):
+    def test_shows_overuse_as_positive_pace(self):
+        # 経過28分は約9%、使用21%なら+12pt。
+        cache = _agy_cache(
+            remaining_fraction=0.79, reset_time=_iso(NOW + 18000 - 1680)
+        )
+
+        self.assertEqual("21% (ペース +12pt)", usage.format_agy_status(cache, NOW))
+
+    def test_shows_headroom_as_negative_pace(self):
+        cache = _agy_cache(
+            remaining_fraction=1.0, reset_time=_iso(NOW + 18000 - 1680)
+        )
+
+        self.assertEqual("0% (ペース -9pt)", usage.format_agy_status(cache, NOW))
+
+    def test_shows_plus_minus_zero_when_on_pace(self):
+        cache = _agy_cache(
+            remaining_fraction=0.91, reset_time=_iso(NOW + 18000 - 1680)
+        )
+
+        self.assertEqual("9% (ペース +-0pt)", usage.format_agy_status(cache, NOW))
+
+    def test_hides_expired_window(self):
+        for offset in (0, -60):
+            with self.subTest(offset=offset):
+                cache = _agy_cache(reset_time=_iso(NOW + offset))
+                self.assertEqual("", usage.format_agy_status(cache, NOW))
+
+    def test_omits_pace_when_reset_is_beyond_the_window(self):
+        cache = _agy_cache(remaining_fraction=0.79, reset_time=_iso(NOW + 18001))
+
+        self.assertEqual("21%", usage.format_agy_status(cache, NOW))
+
+    def test_derives_reset_from_recorded_seconds(self):
+        cache = _agy_cache(
+            remaining_fraction=0.79,
+            reset_in_seconds=18000 - 1680,
+            recorded_at=NOW,
+        )
+
+        self.assertEqual("21% (ペース +12pt)", usage.format_agy_status(cache, NOW))
+
+    def test_omits_pace_without_reset_information(self):
+        self.assertEqual(
+            "0%", usage.format_agy_status(_agy_cache(remaining_fraction=1.0), NOW)
+        )
+
+    def test_uses_explicit_start_time_for_window_length(self):
+        # 窓が10時間なら、残り5時間で経過50%。使用50%でペース+-0pt。
+        cache = _agy_cache(
+            remaining_fraction=0.5,
+            start_time=_iso(NOW - 18000),
+            reset_time=_iso(NOW + 18000),
+        )
+
+        self.assertEqual("50% (ペース +-0pt)", usage.format_agy_status(cache, NOW))
+
+    def test_rejects_invalid_remaining_fraction(self):
+        for value in (None, True, float("nan"), "0.5"):
+            with self.subTest(value=value):
+                self.assertEqual(
+                    "",
+                    usage.format_agy_status(_agy_cache(remaining_fraction=value), NOW),
+                )
+        self.assertEqual("", usage.format_agy_status(None, NOW))
+
+
+class MainTests(unittest.TestCase):
+    def _run_main(self, argv, config=None, agy_cache=None, stdin=""):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            if config is not None:
+                config_dir = root / "config" / "dotfiles"
+                config_dir.mkdir(parents=True)
+                (config_dir / "coding-agents-usage.json").write_text(
+                    json.dumps(config), encoding="utf-8"
+                )
+            cache_dir = root / "cache" / "dotfiles"
+            cache_dir.mkdir(parents=True)
+            if agy_cache is not None:
+                (cache_dir / "agy-usage.json").write_text(
+                    json.dumps(agy_cache), encoding="utf-8"
+                )
+            monthly_month = usage._current_month({"timezone": "UTC"})
+            (cache_dir / "coding-agents-usage.json").write_text(
+                json.dumps(
+                    {
+                        "month": monthly_month,
+                        "cost_usd": 20.5,
+                        "pace_percent": 18,
+                        "last_attempt_at": usage.time.time(),
+                    }
+                ),
+                encoding="utf-8",
+            )
+            env = {
+                "XDG_CONFIG_HOME": str(root / "config"),
+                "XDG_CACHE_HOME": str(root / "cache"),
+            }
+            output = io.StringIO()
+            with (
+                patch.dict(os.environ, env),
+                patch.object(usage.sys, "argv", ["usage", *argv]),
+                patch.object(usage.sys, "stdin", io.StringIO(stdin)),
+                patch.object(usage, "_request_refresh") as request_refresh,
+                patch.object(usage, "_refresh") as refresh,
+                patch("sys.stdout", output),
+            ):
+                code = usage.main()
+            return code, output.getvalue(), request_refresh, refresh, (
+                cache_dir / "agy-usage.json"
+            ).is_file()
+
+    def _fresh_agy_cache(self):
+        now = usage.time.time()
+        return _agy_cache(
+            remaining_fraction=0.79,
+            reset_time=_iso(now + 18000 - 1680),
+            recorded_at=now,
+        )
+
+    def test_default_shows_agy_without_any_config(self):
+        code, out, request_refresh, _, _ = self._run_main(
+            [], agy_cache=self._fresh_agy_cache()
+        )
+
+        self.assertEqual(0, code)
+        self.assertRegex(out, r"^󰚩 21% \(ペース [+-]\d+pt\)\n$")
+        request_refresh.assert_not_called()
+
+    def test_monthly_budget_is_off_unless_enabled(self):
+        for config in (
+            {"monthly_budget_usd": 100, "timezone": "UTC"},
+            {"enable_monthly_budget": False, "monthly_budget_usd": 100, "timezone": "UTC"},
+        ):
+            with self.subTest(config=config):
+                _, out, request_refresh, _, _ = self._run_main(
+                    [], config=config, agy_cache=self._fresh_agy_cache()
+                )
+                self.assertNotIn("$", out)
+                request_refresh.assert_not_called()
+
+    def test_enabled_monthly_budget_is_appended_after_agy(self):
+        config = {
+            "enable_monthly_budget": True,
+            "monthly_budget_usd": 100,
+            "timezone": "UTC",
+        }
+        _, out, _, _, _ = self._run_main(
+            [], config=config, agy_cache=self._fresh_agy_cache()
+        )
+
+        self.assertRegex(
+            out,
+            r"^󰚩 21% \(ペース [+-]\d+pt\) \| ≈\$20\.50 / 上限 \$100\.00 \(21%, ペース \+3pt\)\n$",
+        )
+
+    def test_enabled_monthly_budget_alone_keeps_previous_format(self):
+        config = {
+            "enable_monthly_budget": True,
+            "monthly_budget_usd": 100,
+            "timezone": "UTC",
+        }
+        _, out, _, _, _ = self._run_main([], config=config)
+
+        self.assertEqual("󰚩 ≈$20.50 / 上限 $100.00 (21%, ペース +3pt)\n", out)
+
+    def test_record_flag_prints_nothing_and_exits_zero_even_for_bad_input(self):
+        payload = json.dumps({"quota": {"gemini-5h": {"remaining_fraction": 0.5}}})
+        code, out, _, _, agy_saved = self._run_main(
+            ["--record-agy-statusline"], stdin=payload
+        )
+
+        self.assertEqual((0, ""), (code, out))
+        self.assertTrue(agy_saved)
+
+        code, out, _, _, _ = self._run_main(["--record-agy-statusline"], stdin="oops")
+        self.assertEqual((0, ""), (code, out))
+
+    def test_refresh_runs_only_when_monthly_budget_is_enabled(self):
+        base = {"monthly_budget_usd": 100, "timezone": "UTC"}
+        _, _, _, refresh, _ = self._run_main(["--refresh"], config=base)
+        refresh.assert_not_called()
+
+        _, _, _, refresh, _ = self._run_main(
+            ["--refresh"], config={**base, "enable_monthly_budget": True}
+        )
+        refresh.assert_called_once()

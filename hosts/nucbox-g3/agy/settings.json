@@ -7,6 +7,13 @@
   "enableTerminalSandbox": true,
   "toolPermission": "proceed-in-sandbox",
   "notifications": true,
+  "statusLine": {
+    "type": "command",
+    "command": "~/.local/bin/tmux_coding_agents_usage.py --record-agy-statusline",
+    "enabled": true,
+    "padding": 0,
+    "stack_with_default": true
+  },
   "trustedWorkspaces": [
     "/home/honahuku/git/honahuku",
     "/home/honahuku/sandbox"
