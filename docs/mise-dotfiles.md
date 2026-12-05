@@ -45,7 +45,6 @@ Windows側は共通指示と、インストール済みWindows Terminalの設定
 | `~/.config/opencode/AGENTS.md` | `.agents/AGENTS.md`                                                                      |
 | `~/.gemini/config/AGENTS.md`   | `.agents/AGENTS.md`（`hosts/nucbox-g3/mise.toml`で`nucbox-g3`のみに配置）                |
 | `~/.agents/skills/`            | 自作スキルとvendir取得先を含む`.agents/skills/`全体へのリンク                            |
-| `~/.agents/hooks/`             | `.agents/hooks/`の共通判定。登録方法と確認手順は[共通hook](../.agents/hooks/README.md)を参照 |
 | `~/.agents/prh/`               | `.agents/prh/`の技術日本語ルール                                                          |
 
 取得スキルと自作版の名前が衝突する場合は、自作版を別名にする。

@@ -192,14 +192,12 @@
 
 - hookの`command`を、`bash <path>`・`sh <path>`などインタプリタ経由で呼ばない。
 - 実行権限が必要な場合は、対象と理由を確認し、可逆性に基づく操作判断に従って付与する。インタプリタ経由の起動で制限を迂回しない。
-- 共通hookの`~/.agents/hooks/hook-settings-policy.jq`で、設定変更に含まれるインタプリタ経由のhook起動を拒否する。
 
 ### hookの迂回禁止
 
 - `git -c core.hooksPath=<path>`による差し替え、`--no-verify`による無効化、環境変数による抑止など、統制をその場だけ外す操作を禁止する。
 - commit-msg・pre-commitなど、すべてのhookを対象とする。
 - hookが作業を妨げる場合は迂回せず、hook自体の条件を直す案をユーザーに出す。
-- 共通hookの`~/.agents/hooks/command-policy.jq`で、コマンドに含まれるhook迂回指定を拒否する。
 
 ### TruffleHogエラー時
 
