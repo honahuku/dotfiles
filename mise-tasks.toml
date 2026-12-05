@@ -113,13 +113,10 @@ run = [
   '''aqua -c {{ config_root | quote }}/aqua.yaml exec -- yq -e '[.directories[].contents[] | select(has("git")) | .lazy == true] | all' vendir.yml''',
   '''test -z "$(git ls-files -- agents)"''',
   "test ! -e agents",
-  "test -f .agents/hooks/guard.jq",
   "test -f .agents/prh/rules-technical-ja.yml",
   "test -d .agents/licenses",
-  '''aqua -c {{ config_root | quote }}/aqua.yaml exec -- rg -F 'root = "~/git/honahuku/dotfiles/.agents/hooks"' mise.toml''',
   '''aqua -c {{ config_root | quote }}/aqua.yaml exec -- rg -F 'root = "~/git/honahuku/dotfiles/.agents/prh"' mise.toml''',
   '''aqua -c {{ config_root | quote }}/aqua.yaml exec -- rg -F '"~/.local/share/dotfiles/agents/skills" = { mode = "absent" }' mise.toml''',
-  '''aqua -c {{ config_root | quote }}/aqua.yaml exec -- rg -F '.agents/hooks/tests/policy-cases.json' mise-tasks.toml''',
   '''! aqua -c {{ config_root | quote }}/aqua.yaml exec -- rg -n 'root = "~/git/honahuku/dotfiles/agents/' mise.toml''',
   "aqua -c {{ config_root | quote }}/aqua.yaml exec -- rg -q 'run_windows' windows/mise-tasks.toml",
   "aqua -c {{ config_root | quote }}/aqua.yaml exec -- rg -F 'chezmoi/.chezmoiexternal.toml' windows/mise.toml",
@@ -128,7 +125,6 @@ run = [
   "! aqua -c {{ config_root | quote }}/aqua.yaml exec -- rg -n 'google-antigravity/antigravity-cli' aqua.yaml",
   "test -f hosts/nucbox-g3/aqua.yaml",
   "test -f hosts/nucbox-g3/agy/settings.json",
-  "test -f hosts/nucbox-g3/agy/hooks.json",
   "test -f hosts/nucbox-g3/agy/mcp_config.json",
   "test -f hosts/nucbox-g3/agy/skills.json",
   '''aqua -c {{ config_root | quote }}/aqua.yaml exec -- yq -e '.packages[] | select(.name == "google-antigravity/antigravity-cli@1.5.22")' hosts/nucbox-g3/aqua.yaml''',
@@ -146,15 +142,14 @@ run = [
   { task = "skills:check" },
   { task = "opencode:check" },
   { task = "agy:check" },
-  { task = "hooks:check" },
   "test ! -L ~/.local/share/dotfiles/agents/skills",
-  """mise dot status --missing --json ~/.agents/skills ~/.agents/hooks ~/.agents/prh ~/.config/opencode/opencode.jsonc | jq -e '(.files | length == 4) and (.files | all(.[]; .state == "applied" or .state == "absent"))'""",
+  """mise dot status --missing --json ~/.agents/skills ~/.agents/prh ~/.config/opencode/opencode.jsonc | jq -e '(.files | length == 3) and (.files | all(.[]; .state == "applied" or .state == "absent"))'""",
 ]
 
 ["agy:check"]
 description = "nucbox-g3向けのAntigravity設定の構文と必須項目を確認する"
 run = [
-  """jq -e '.permissions.allow and .permissions.ask and .permissions.deny' hosts/nucbox-g3/agy/settings.json""",
+  """jq -e '.enableTerminalSandbox == true and .toolPermission == "proceed-in-sandbox" and (.permissions.allow | index("unsandboxed(gh pr view)") != null and index("unsandboxed(gio trash)") != null and index("unsandboxed(rm)") == null and index("command(rm)") == null) and (.permissions.ask | index("unsandboxed(gio trash --empty)") != null) and (.permissions.deny | index("command(rm)") != null and index("unsandboxed(rm)") != null)' hosts/nucbox-g3/agy/settings.json""",
   """jq -e '.mcpServers["cloudflare-api"].url == "https://mcp.cloudflare.com/mcp" and .mcpServers.notion.url == "https://mcp.notion.com/mcp" and .mcpServers.openstatus.url == "https://api.openstatus.dev/mcp"' hosts/nucbox-g3/agy/mcp_config.json""",
   """jq -e '.entries | any(.[]; .path == "~/.agents/skills")' hosts/nucbox-g3/agy/skills.json""",
 ]
@@ -166,15 +161,6 @@ run = [
   """jq -e '."$schema" == "https://opencode.ai/config.json" and .shell == "/bin/bash" and .skills == ["~/.agents/skills"] and .model == "openai/gpt-6-luna" and all((.policies // [])[]; .action != "provider.use" or .resource != "opencode" or .effect != "deny") and any(.permissions[]; .action == "skill" and .resource == "*" and .effect == "allow") and any(.agents.general.permissions[]; .action == "skill" and .resource == "*" and .effect == "allow") and .mcp.servers["cloudflare-api"].type == "remote" and .mcp.servers["cloudflare-api"].url == "https://mcp.cloudflare.com/mcp" and .mcp.servers.openstatus.type == "remote" and .mcp.servers.openstatus.url == "https://api.openstatus.dev/mcp"' .config/opencode/opencode.jsonc""",
   """aqua -c {{ config_root | quote }}/aqua.yaml exec -- rg --fixed-strings '"~/.agents/skills" = ".agents/skills"' mise.toml""",
   '''test -n "$(find .agents/skills -mindepth 2 -maxdepth 2 -name SKILL.md -type f -print -quit)"''',
-]
-
-["hooks:check"]
-description = "共通hookの登録漏れと拒否・通過の判定を検証する"
-run = [
-  '''jq -e '."command-and-settings-guard".PreToolUse as $groups | all(["run_command", "write_file", "edit_file"][]; . as $tool | any($groups[]; .matcher as $pattern | $tool | test($pattern)))' hosts/nucbox-g3/agy/hooks.json''',
-  '''jq -e -L .agents/hooks 'include "command-policy"; include "hook-settings-policy"; all(.[]; . as $case | ([ $case.input | (deny_sensitive_commands, deny_hook_settings) ] | first | .hookSpecificOutput.permissionDecision // "allow") == $case.expected)' .agents/hooks/tests/policy-cases.json''',
-  '''jq -n -e -L .agents/hooks -f .agents/hooks/tests/aws-verification-test.jq''',
-  '''jq -n -e -L .agents/hooks -f .agents/hooks/tests/agy-adapter-test.jq''',
 ]
 
 ["docs:tree"]
