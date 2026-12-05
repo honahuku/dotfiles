@@ -2,7 +2,7 @@
 [dotfiles]
 "~/.config/opencode/AGENTS.md" = "../../.agents/AGENTS.md"
 "~/.config/opencode/opencode.jsonc" = "../../.config/opencode/opencode.jsonc"
-"~/.gemini/antigravity-cli/settings.json" = "agy/settings.json"
+"~/.gemini/antigravity-cli/settings.json" = { source = "agy/settings.json", mode = "copy", permissions = "0600" }
 "~/.gemini/config/AGENTS.md" = "../../.agents/AGENTS.md"
 "~/.gemini/config/mcp_config.json" = "agy/mcp_config.json"
 "~/.gemini/config/skills.json" = "agy/skills.json"
