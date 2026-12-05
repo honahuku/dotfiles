@@ -9,7 +9,7 @@
 #   - all
 registries:
     - type: standard
-      ref: v4.595.0 # renovate: depName=aquaproj/aqua-registry
+      ref: v4.596.0 # renovate: depName=aquaproj/aqua-registry
 packages:
     - name: cli/cli@v2.106.0
     - name: mikefarah/yq@v4.54.3
@@ -43,6 +43,6 @@ packages:
     - name: tmux/tmux-builds@v3.8
     - name: slsa-framework/slsa-verifier@v2.7.1
     - name: hadolint/hadolint@v2.15.1
-    - name: fastfetch-cli/fastfetch@2.71.0
+    - name: fastfetch-cli/fastfetch@2.72.0
     - name: awslabs/git-secrets@1.3.0
     - name: cloudflare/cloudflared@2026.11.2
