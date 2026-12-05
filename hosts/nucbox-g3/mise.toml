@@ -17,6 +17,51 @@ run = [
   '''test -n "$(find ../../.agents/skills -mindepth 2 -maxdepth 2 -name SKILL.md -type f -print -quit)"''',
 ]
 
+[tasks."agy:commit-settings"]
+description = "agyが書き換えた設定の意味のある差分をコミットする"
+run = '''
+set -eu
+target="$HOME/.gemini/antigravity-cli/settings.json"
+source="{{ config_root }}/agy/settings.json"
+[ -f "$target" ] || exit 0
+
+# agyはキー順や既定値を正規化するため、意味が同じならコミットしない。
+target_json="$(jq -S . "$target")"
+source_json="$(jq -S . "$source")"
+if [ "$target_json" = "$source_json" ]; then
+  exit 0
+fi
+
+repo_root="$(git -C {{ config_root | quote }} rev-parse --show-toplevel)"
+git_dir="$(git -C "$repo_root" rev-parse --absolute-git-dir)"
+for marker in rebase-merge rebase-apply MERGE_HEAD CHERRY_PICK_HEAD; do
+  if [ -e "$git_dir/$marker" ]; then
+    printf '%s\n' 'agy設定の差分をコミットできません: Git操作が進行中です。' >&2
+    exit 1
+  fi
+done
+if ! git -C "$repo_root" symbolic-ref -q HEAD >/dev/null; then
+  printf '%s\n' 'agy設定の差分をコミットできません: detached HEADです。' >&2
+  exit 1
+fi
+if ! git -C "$repo_root" diff --cached --quiet; then
+  printf '%s\n' 'agy設定の差分をコミットできません: ステージ済みの変更があります。' >&2
+  exit 1
+fi
+source_rel="$(realpath --relative-to="$repo_root" "$source")"
+if ! git -C "$repo_root" diff --quiet -- "$source_rel"; then
+  printf '%s\n' 'agy設定の差分をコミットできません: ソースに未コミットの変更があります。' >&2
+  exit 1
+fi
+
+mise -C {{ config_root | quote }} dot add "$target" -y >/dev/null
+git -C "$repo_root" add -- "$source_rel"
+git -C "$repo_root" commit -m "chore: agy設定の実行時差分を反映する"
+'''
+
+[bootstrap.hooks]
+pre-dotfiles = "mise -C {{ config_root | quote }} run agy:commit-settings"
+
 [bootstrap.packages]
 "apt:adduser" = "3.152"
 "apt:apt-listchanges" = "4.8"
