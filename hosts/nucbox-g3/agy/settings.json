@@ -31,6 +31,7 @@
       "unsandboxed(git checkout)",
       "unsandboxed(git fetch)",
       "unsandboxed(git add)",
+      "unsandboxed(gh)",
       "unsandboxed(gh pr view)",
       "unsandboxed(gh pr list)",
       "unsandboxed(gh pr diff)",
