@@ -25,6 +25,11 @@ target="$HOME/.gemini/antigravity-cli/settings.json"
 source="{{ config_root }}/agy/settings.json"
 [ -f "$target" ] || exit 0
 
+# リポジトリ側の更新をホームへ反映できるよう、sourceが新しいときは取り込まない。
+if [ "$source" -nt "$target" ]; then
+  exit 0
+fi
+
 # agyはキー順や既定値を正規化するため、意味が同じならコミットしない。
 target_json="$(jq -S . "$target")"
 source_json="$(jq -S . "$source")"
