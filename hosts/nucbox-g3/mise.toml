@@ -6,6 +6,7 @@
 "~/.gemini/config/AGENTS.md" = "../../.agents/AGENTS.md"
 "~/.gemini/config/mcp_config.json" = "agy/mcp_config.json"
 "~/.gemini/config/skills.json" = "agy/skills.json"
+"~/.config/systemd/user/antigravity-cli-daemon.service" = "systemd/user/antigravity-cli-daemon.service"
 
 [tasks."opencode:check"]
 description = "OpenCodeの設定と配置先を確認する"
