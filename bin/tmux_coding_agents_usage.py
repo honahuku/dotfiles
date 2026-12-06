@@ -22,6 +22,8 @@ REFRESH_SECONDS = 15 * 60
 LOCK_STALE_SECONDS = 10 * 60
 # agyの5時間クォータ枠。開始時刻が取得できないため、リセット時刻から逆算する。
 AGY_WINDOW_SECONDS = 5 * 60 * 60
+# statusLineを実行しないagyセッションではキャッシュが古いままになるため、usageから補う。
+AGY_REFRESH_SECONDS = 2 * 60
 # 3p系バケットを選ぶ判定に使うモデル名の断片。
 AGY_THIRD_PARTY_MODEL_HINTS = ("claude", "gpt", "openai", "anthropic")
 DEFAULT_MODE = "agy_opencode"
@@ -253,6 +255,29 @@ def format_status(cache: dict[str, Any], config: dict[str, Any] | None) -> str:
     return f"󰚩 {body}" if body else ""
 
 
+def _normalize_agy_bucket(
+    key: str, entry: dict[str, Any], now: float | None = None
+) -> dict[str, Any]:
+    """5時間クォータのバケットを表示用の共通形式へ変換する。"""
+    reset_time = entry.get("reset_time")
+    reset_in_seconds = entry.get("reset_in_seconds")
+    start_time = entry.get("start_time", entry.get("window_start"))
+    reset_at = _parse_iso_timestamp(reset_time)
+    start_at = _parse_iso_timestamp(start_time)
+    return {
+        "bucket": key,
+        "remaining_fraction": min(1.0, max(0.0, float(entry["remaining_fraction"]))),
+        "reset_time": reset_time if reset_at is not None else None,
+        "reset_in_seconds": (
+            int(reset_in_seconds)
+            if _is_finite_number(reset_in_seconds) and reset_in_seconds >= 0
+            else None
+        ),
+        "start_time": start_time if start_at is not None else None,
+        "recorded_at": time.time() if now is None else float(now),
+    }
+
+
 def extract_agy_5h_quota(
     payload: Any, now: float | None = None
 ) -> dict[str, Any] | None:
@@ -284,22 +309,45 @@ def extract_agy_5h_quota(
         key = "gemini-5h"
     else:
         key = next(iter(candidates))
-    entry = candidates[key]
-    reset_time = entry.get("reset_time")
-    reset_in_seconds = entry.get("reset_in_seconds")
-    start_time = entry.get("start_time", entry.get("window_start"))
-    return {
-        "bucket": key,
-        "remaining_fraction": min(1.0, max(0.0, float(entry["remaining_fraction"]))),
-        "reset_time": reset_time if _parse_iso_timestamp(reset_time) is not None else None,
-        "reset_in_seconds": (
-            int(reset_in_seconds)
-            if _is_finite_number(reset_in_seconds) and reset_in_seconds >= 0
-            else None
-        ),
-        "start_time": start_time if _parse_iso_timestamp(start_time) is not None else None,
-        "recorded_at": time.time() if now is None else float(now),
-    }
+    return _normalize_agy_bucket(key, candidates[key], now=now)
+
+
+def extract_agy_usage_quota(
+    payload: Any, preferred_bucket: str | None = None, now: float | None = None
+) -> dict[str, Any] | None:
+    """agy usage --jsonから5時間クォータを、直前まで表示していたバケット優先で選ぶ。"""
+    if not isinstance(payload, dict) or payload.get("status") != "SUCCESS":
+        return None
+    command = payload.get("command")
+    data = command.get("data") if isinstance(command, dict) else None
+    groups = data.get("groups") if isinstance(data, dict) else None
+    if not isinstance(groups, list):
+        return None
+    candidates: dict[str, dict[str, Any]] = {}
+    for group in groups:
+        buckets = group.get("buckets") if isinstance(group, dict) else None
+        if not isinstance(buckets, list):
+            continue
+        for bucket in buckets:
+            if not isinstance(bucket, dict):
+                continue
+            key = bucket.get("id")
+            if (
+                isinstance(key, str)
+                and key.endswith("-5h")
+                and bucket.get("disabled") is not True
+                and _is_finite_number(bucket.get("remaining_fraction"))
+            ):
+                candidates[key] = bucket
+    if not candidates:
+        return None
+    if isinstance(preferred_bucket, str) and preferred_bucket in candidates:
+        key = preferred_bucket
+    elif "gemini-5h" in candidates:
+        key = "gemini-5h"
+    else:
+        key = next(iter(candidates))
+    return _normalize_agy_bucket(key, candidates[key], now=now)
 
 
 def record_agy_statusline(
@@ -358,6 +406,73 @@ def format_agy_status(
         elapsed_percent = math.floor((window - remaining) / window * 100 + 0.5)
         summary += f" ({_format_pace_label(used_percent - elapsed_percent)})"
     return summary
+
+
+def _agy_cache_stale(cache: dict[str, Any] | None, now: float | None = None) -> bool:
+    """statusLineの記録または前回の取得が古く、再取得が必要かを判定する。"""
+    current = time.time() if now is None else float(now)
+    if not isinstance(cache, dict):
+        return True
+    recorded_at = cache.get("recorded_at")
+    last_attempt_at = cache.get("last_attempt_at")
+    timestamps = [
+        float(value)
+        for value in (recorded_at, last_attempt_at)
+        if _is_finite_number(value)
+    ]
+    if not timestamps:
+        return True
+    return current - max(timestamps) >= AGY_REFRESH_SECONDS
+
+
+def _record_agy_attempt(cache_path: Path, now: float | None = None) -> None:
+    """取得失敗でも既存の使用率を残したまま、次の再試行時刻を記録する。"""
+    current = time.time() if now is None else float(now)
+    cache = _load_json(cache_path) or {}
+    cache["last_attempt_at"] = current
+    try:
+        _atomic_json(cache_path, cache)
+    except OSError:
+        pass
+
+
+def refresh_agy_usage(cache_path: Path, now: float | None = None) -> bool:
+    """agy usage --jsonで5時間クォータを更新する。失敗時は既存の記録を残す。"""
+    current = time.time() if now is None else float(now)
+    try:
+        payload = _run_json([_command_path("agy"), "usage", "--json"])
+    except (
+        OSError,
+        RuntimeError,
+        subprocess.TimeoutExpired,
+        TypeError,
+        ValueError,
+    ):
+        _record_agy_attempt(cache_path, now=current)
+        return False
+    previous = _load_json(cache_path)
+    previous_recorded_at = (
+        previous.get("recorded_at") if isinstance(previous, dict) else None
+    )
+    if (
+        _is_finite_number(previous_recorded_at)
+        and float(previous_recorded_at) > current
+    ):
+        # 取得中にstatusLineが新しい記録を書いた場合はそちらを優先する。
+        return False
+    preferred_bucket = previous.get("bucket") if isinstance(previous, dict) else None
+    record = extract_agy_usage_quota(
+        payload, preferred_bucket=preferred_bucket, now=current
+    )
+    if record is None:
+        _record_agy_attempt(cache_path, now=current)
+        return False
+    record["last_attempt_at"] = current
+    try:
+        _atomic_json(cache_path, record)
+    except OSError:
+        return False
+    return True
 
 
 def combine_status_parts(parts: list[str]) -> str:
@@ -476,6 +591,16 @@ def _command_path(name: str) -> str:
     shim = data_dir / "shims" / name
     if shim.is_file() and os.access(shim, os.X_OK):
         return str(shim)
+    aqua_root = Path(
+        os.environ.get(
+            "AQUA_ROOT_DIR",
+            Path(os.environ.get("XDG_DATA_HOME", Path.home() / ".local/share"))
+            / "aquaproj-aqua",
+        )
+    )
+    aqua_proxy = aqua_root / "bin" / name
+    if aqua_proxy.is_file() and os.access(aqua_proxy, os.X_OK):
+        return str(aqua_proxy)
     if name == "tasks":
         local_task = Path.home() / ".local/bin/tasks"
         if local_task.is_file() and os.access(local_task, os.X_OK):
@@ -617,7 +742,7 @@ def _refresh(
     _atomic_json(cache_path, cache)
 
 
-def _request_refresh(cache_path: Path) -> None:
+def _request_refresh(cache_path: Path, argument: str = "--refresh") -> None:
     lock = cache_path.with_suffix(".lock")
     lock.parent.mkdir(parents=True, exist_ok=True)
     try:
@@ -636,7 +761,7 @@ def _request_refresh(cache_path: Path) -> None:
     os.close(descriptor)
     try:
         subprocess.Popen(
-            [sys.executable, str(Path(__file__).resolve()), "--refresh"],
+            [sys.executable, str(Path(__file__).resolve()), argument],
             stdin=subprocess.DEVNULL,
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
@@ -645,6 +770,10 @@ def _request_refresh(cache_path: Path) -> None:
     except OSError:
         lock.unlink(missing_ok=True)
         raise
+
+
+def _request_agy_refresh(cache_path: Path) -> None:
+    _request_refresh(cache_path, "--refresh-agy")
 
 
 def _has_valid_codex_claude_config(config: dict[str, Any] | None) -> bool:
@@ -686,7 +815,21 @@ def main() -> int:
                 cache_path.with_suffix(".lock").unlink(missing_ok=True)
         return 0
 
-    parts = [format_agy_status(_load_json(_agy_cache_path()))]
+    agy_cache_path = _agy_cache_path()
+    if len(sys.argv) > 1 and sys.argv[1] == "--refresh-agy":
+        try:
+            refresh_agy_usage(agy_cache_path)
+        finally:
+            agy_cache_path.with_suffix(".lock").unlink(missing_ok=True)
+        return 0
+
+    agy_cache = _load_json(agy_cache_path)
+    parts = [format_agy_status(agy_cache)]
+    if _agy_cache_stale(agy_cache):
+        try:
+            _request_agy_refresh(agy_cache_path)
+        except OSError:
+            pass
     if monthly_active and mode is not None:
         month = _current_month(config)
         cache = _load_json(cache_path)

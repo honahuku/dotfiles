@@ -102,6 +102,22 @@ class CodingAgentsUsageTests(unittest.TestCase):
             ):
                 self.assertEqual(str(ccusage), usage._command_path("ccusage"))
 
+    def test_tool_lookup_finds_aqua_proxy_when_tmux_path_is_stale(self):
+        with tempfile.TemporaryDirectory() as directory:
+            aqua_bin = Path(directory) / "bin"
+            aqua_bin.mkdir()
+            agy = aqua_bin / "agy"
+            agy.write_text("#!/bin/sh\n", encoding="utf-8")
+            agy.chmod(0o700)
+            with (
+                patch.dict(
+                    os.environ,
+                    {"AQUA_ROOT_DIR": directory, "MISE_DATA_DIR": directory},
+                ),
+                patch.object(usage.shutil, "which", return_value=None),
+            ):
+                self.assertEqual(str(agy), usage._command_path("agy"))
+
     def test_refresh_failure_keeps_old_amounts_and_marks_cache_stale(self):
         with tempfile.TemporaryDirectory() as directory:
             cache_path = Path(directory) / "usage.json"
@@ -457,6 +473,183 @@ class RecordAgyStatuslineTests(unittest.TestCase):
                     )
 
 
+class ExtractAgyUsageQuotaTests(unittest.TestCase):
+    def _payload(self, buckets):
+        return {
+            "status": "SUCCESS",
+            "command": {"data": {"groups": [{"buckets": buckets}]}},
+        }
+
+    def test_prefers_bucket_shown_by_statusline(self):
+        record = usage.extract_agy_usage_quota(
+            self._payload(
+                [
+                    {"id": "gemini-5h", "remaining_fraction": 0.9},
+                    {
+                        "id": "3p-5h",
+                        "remaining_fraction": 0.4,
+                        "reset_time": "2026-12-05T10:31:00Z",
+                        "reset_in_seconds": 600,
+                    },
+                    {"id": "3p-weekly", "remaining_fraction": 0.1},
+                ]
+            ),
+            preferred_bucket="3p-5h",
+            now=NOW,
+        )
+
+        self.assertEqual("3p-5h", record["bucket"])
+        self.assertEqual(0.4, record["remaining_fraction"])
+        self.assertEqual(600, record["reset_in_seconds"])
+        self.assertEqual(NOW, record["recorded_at"])
+
+    def test_defaults_to_gemini_bucket_without_previous_record(self):
+        record = usage.extract_agy_usage_quota(
+            self._payload(
+                [
+                    {"id": "3p-5h", "remaining_fraction": 0.4},
+                    {"id": "gemini-5h", "remaining_fraction": 0.9},
+                ]
+            )
+        )
+
+        self.assertEqual("gemini-5h", record["bucket"])
+
+    def test_rejects_failed_or_malformed_usage(self):
+        for payload in (
+            None,
+            {},
+            {"status": "ERROR"},
+            {"status": "SUCCESS"},
+            {"status": "SUCCESS", "command": {"data": {}}},
+            self._payload([{"id": "gemini-5h", "disabled": True}]),
+            self._payload([{"id": "gemini-5h", "remaining_fraction": True}]),
+            self._payload([{"id": "gemini-weekly", "remaining_fraction": 0.5}]),
+        ):
+            with self.subTest(payload=payload):
+                self.assertIsNone(usage.extract_agy_usage_quota(payload))
+
+
+class RefreshAgyUsageTests(unittest.TestCase):
+    def test_success_replaces_bucket_and_reset_information(self):
+        payload = {
+            "status": "SUCCESS",
+            "command": {
+                "data": {
+                    "groups": [
+                        {
+                            "buckets": [
+                                {
+                                    "id": "gemini-5h",
+                                    "remaining_fraction": 0.06,
+                                    "reset_time": "2026-12-06T09:27:40Z",
+                                    "reset_in_seconds": 1200,
+                                }
+                            ]
+                        }
+                    ]
+                }
+            },
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "agy.json"
+            path.write_text(
+                json.dumps(_agy_cache(remaining_fraction=0.79)), encoding="utf-8"
+            )
+            with patch.object(usage, "_run_json", return_value=payload):
+                self.assertTrue(usage.refresh_agy_usage(path, now=NOW))
+
+            saved = json.loads(path.read_text(encoding="utf-8"))
+            self.assertEqual("gemini-5h", saved["bucket"])
+            self.assertEqual(0.06, saved["remaining_fraction"])
+            self.assertEqual(1200, saved["reset_in_seconds"])
+            self.assertEqual(NOW, saved["last_attempt_at"])
+
+    def test_failure_keeps_previous_usage_and_records_attempt(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "agy.json"
+            path.write_text(
+                json.dumps(_agy_cache(remaining_fraction=0.79)), encoding="utf-8"
+            )
+            with patch.object(
+                usage, "_run_json", side_effect=RuntimeError("agy exited 1")
+            ):
+                self.assertFalse(usage.refresh_agy_usage(path, now=NOW))
+
+            saved = json.loads(path.read_text(encoding="utf-8"))
+            self.assertEqual(0.79, saved["remaining_fraction"])
+            self.assertEqual(NOW, saved["last_attempt_at"])
+
+    def test_does_not_overwrite_a_newer_statusline_record(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "agy.json"
+            path.write_text(
+                json.dumps(_agy_cache(remaining_fraction=0.79, recorded_at=NOW + 1)),
+                encoding="utf-8",
+            )
+            payload = {
+                "status": "SUCCESS",
+                "command": {
+                    "data": {
+                        "groups": [
+                            {
+                                "buckets": [
+                                    {"id": "gemini-5h", "remaining_fraction": 0.5}
+                                ]
+                            }
+                        ]
+                    }
+                },
+            }
+            with patch.object(usage, "_run_json", return_value=payload):
+                self.assertFalse(usage.refresh_agy_usage(path, now=NOW))
+
+            saved = json.loads(path.read_text(encoding="utf-8"))
+            self.assertEqual(0.79, saved["remaining_fraction"])
+
+
+class AgyCacheStaleTests(unittest.TestCase):
+    def test_missing_or_old_record_is_stale(self):
+        self.assertTrue(usage._agy_cache_stale(None, NOW))
+        self.assertTrue(
+            usage._agy_cache_stale(
+                _agy_cache(recorded_at=NOW - usage.AGY_REFRESH_SECONDS), NOW
+            )
+        )
+
+    def test_fresh_record_is_not_stale(self):
+        self.assertFalse(
+            usage._agy_cache_stale(
+                _agy_cache(recorded_at=NOW - usage.AGY_REFRESH_SECONDS + 1), NOW
+            )
+        )
+
+    def test_failed_attempt_delays_retry(self):
+        self.assertFalse(
+            usage._agy_cache_stale(
+                _agy_cache(recorded_at=NOW - 600, last_attempt_at=NOW - 10), NOW
+            )
+        )
+
+    def test_recent_record_is_not_stale_after_reset(self):
+        # リセット直後でも取得間隔より新しい記録は再取得せず、連続したusage呼び出しを避ける。
+        self.assertFalse(
+            usage._agy_cache_stale(
+                _agy_cache(reset_time=_iso(NOW - 1), recorded_at=NOW - 1), NOW
+            )
+        )
+
+
+class RequestAgyRefreshTests(unittest.TestCase):
+    def test_background_refresh_uses_agy_argument(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "agy-usage.json"
+            with patch.object(usage.subprocess, "Popen") as popen:
+                usage._request_agy_refresh(path)
+
+            self.assertEqual("--refresh-agy", popen.call_args.args[0][-1])
+
+
 class FormatAgyStatusTests(unittest.TestCase):
     def test_shows_overuse_as_positive_pace(self):
         # 経過28分は約9%、使用21%なら+12pt。
@@ -563,13 +756,19 @@ class MainTests(unittest.TestCase):
                 patch.object(usage.sys, "argv", ["usage", *argv]),
                 patch.object(usage.sys, "stdin", io.StringIO(stdin)),
                 patch.object(usage, "_request_refresh") as request_refresh,
+                patch.object(usage, "_request_agy_refresh") as request_agy_refresh,
                 patch.object(usage, "_refresh") as refresh,
                 patch("sys.stdout", output),
             ):
                 code = usage.main()
-            return code, output.getvalue(), request_refresh, refresh, (
-                cache_dir / "agy-usage.json"
-            ).is_file()
+            return (
+                code,
+                output.getvalue(),
+                request_refresh,
+                refresh,
+                (cache_dir / "agy-usage.json").is_file(),
+                request_agy_refresh,
+            )
 
     def _fresh_agy_cache(self):
         now = usage.time.time()
@@ -599,7 +798,7 @@ class MainTests(unittest.TestCase):
         }
 
     def test_default_shows_agy_and_opencode_jpy_without_config(self):
-        code, out, request_refresh, _, _ = self._run_main(
+        code, out, request_refresh, _, _, request_agy_refresh = self._run_main(
             [],
             agy_cache=self._fresh_agy_cache(),
             monthly_cache=self._fresh_opencode_cache(),
@@ -608,9 +807,10 @@ class MainTests(unittest.TestCase):
         self.assertEqual(0, code)
         self.assertRegex(out, r"^󰚩 21% \(ペース [+-]\d+pt\) \| ≈¥2,258\n$")
         request_refresh.assert_not_called()
+        request_agy_refresh.assert_not_called()
 
     def test_default_triggers_refresh_when_cache_is_missing(self):
-        code, out, request_refresh, _, _ = self._run_main(
+        code, out, request_refresh, _, _, _ = self._run_main(
             [], agy_cache=self._fresh_agy_cache()
         )
 
@@ -618,13 +818,21 @@ class MainTests(unittest.TestCase):
         self.assertRegex(out, r"^󰚩 21% \(ペース [+-]\d+pt\)\n$")
         request_refresh.assert_called_once()
 
+    def test_stale_agy_cache_triggers_agy_refresh(self):
+        cache = self._fresh_agy_cache()
+        cache["recorded_at"] = usage.time.time() - usage.AGY_REFRESH_SECONDS - 1
+
+        _, _, _, _, _, request_agy_refresh = self._run_main([], agy_cache=cache)
+
+        request_agy_refresh.assert_called_once()
+
     def test_codex_claude_requires_valid_jpy_budget_and_timezone(self):
         for config in (
             {"mode": "codex_claude", "timezone": "UTC"},
             {"mode": "codex_claude", "monthly_budget_jpy": 15000},
         ):
             with self.subTest(config=config):
-                _, out, request_refresh, _, _ = self._run_main(
+                _, out, request_refresh, _, _, _ = self._run_main(
                     [],
                     config=config,
                     agy_cache=self._fresh_agy_cache(),
@@ -639,7 +847,7 @@ class MainTests(unittest.TestCase):
             "monthly_budget_jpy": 15000,
             "timezone": "UTC",
         }
-        _, out, _, _, _ = self._run_main(
+        _, out, _, _, _, _ = self._run_main(
             [],
             config=config,
             monthly_cache=self._fresh_codex_claude_cache(),
@@ -649,26 +857,28 @@ class MainTests(unittest.TestCase):
 
     def test_record_flag_prints_nothing_and_exits_zero_even_for_bad_input(self):
         payload = json.dumps({"quota": {"gemini-5h": {"remaining_fraction": 0.5}}})
-        code, out, _, _, agy_saved = self._run_main(
+        code, out, _, _, agy_saved, _ = self._run_main(
             ["--record-agy-statusline"], stdin=payload
         )
 
         self.assertEqual((0, ""), (code, out))
         self.assertTrue(agy_saved)
 
-        code, out, _, _, _ = self._run_main(["--record-agy-statusline"], stdin="oops")
+        code, out, _, _, _, _ = self._run_main(
+            ["--record-agy-statusline"], stdin="oops"
+        )
         self.assertEqual((0, ""), (code, out))
 
     def test_refresh_runs_for_default_and_valid_codex_claude(self):
-        _, _, _, refresh, _ = self._run_main(["--refresh"])
+        _, _, _, refresh, _, _ = self._run_main(["--refresh"])
         refresh.assert_called_once()
 
-        _, _, _, refresh, _ = self._run_main(
+        _, _, _, refresh, _, _ = self._run_main(
             ["--refresh"], config={"mode": "codex_claude", "timezone": "UTC"}
         )
         refresh.assert_not_called()
 
-        _, _, _, refresh, _ = self._run_main(
+        _, _, _, refresh, _, _ = self._run_main(
             ["--refresh"],
             config={
                 "mode": "codex_claude",
@@ -677,6 +887,27 @@ class MainTests(unittest.TestCase):
             },
         )
         refresh.assert_called_once()
+
+    def test_refresh_agy_runs_usage_refresh(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            output = io.StringIO()
+            with (
+                patch.dict(
+                    os.environ,
+                    {
+                        "XDG_CONFIG_HOME": str(root / "config"),
+                        "XDG_CACHE_HOME": str(root / "cache"),
+                    },
+                ),
+                patch.object(usage.sys, "argv", ["usage", "--refresh-agy"]),
+                patch.object(usage, "refresh_agy_usage") as refresh_agy,
+                patch("sys.stdout", output),
+            ):
+                code = usage.main()
+
+        self.assertEqual((0, ""), (code, output.getvalue()))
+        refresh_agy.assert_called_once()
 
 
 class LiveCcusageIntegrationTests(unittest.TestCase):
