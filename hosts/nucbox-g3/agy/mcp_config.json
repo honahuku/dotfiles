@@ -8,6 +8,12 @@
     },
     "openstatus": {
       "url": "https://api.openstatus.dev/mcp"
+    },
+    "outlook": {
+      "command": "/home/honahuku/.local/share/mise/shims/node",
+      "args": [
+        "/home/honahuku/git/honahuku/mcp-servers/outlook/src/index.js"
+      ]
     }
   }
 }
