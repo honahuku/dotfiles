@@ -2,6 +2,9 @@
   "entries": [
     {
       "path": "/home/honahuku/.agents/skills"
+    },
+    {
+      "path": "/home/honahuku/.local/share/agy-personal-skills"
     }
   ]
 }
