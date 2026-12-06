@@ -44,6 +44,7 @@
       "command(git -C /home/honahuku/git/honahuku/dotfiles rev-parse --short feat-tmux-agy-usage)",
       "command(uv run --with pytest pytest tests/test_cloudflared_config.py tests/test_tmux_setup.py)",
       "command(aqua)",
+      "command(vendir)",
       "command(git -C /home/honahuku/git/honahuku/dotfiles log --oneline -5 main)",
       "command(git -C /home/honahuku/git/honahuku/dotfiles diff --name-status 072c4e4 main)",
       "command(git -C /home/honahuku/git/honahuku/dotfiles status --short --branch)",
