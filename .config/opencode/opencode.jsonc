@@ -4,12 +4,14 @@
   "model": "openai/gpt-6-luna",
   "skills": ["~/.agents/skills"],
   "permissions": [
-    { "action": "skill", "resource": "*", "effect": "allow" }
+    { "action": "skill", "resource": "*", "effect": "allow" },
+    { "action": "money-forward_*", "resource": "*", "effect": "allow" }
   ],
   "agents": {
     "general": {
       "permissions": [
-        { "action": "skill", "resource": "*", "effect": "allow" }
+        { "action": "skill", "resource": "*", "effect": "allow" },
+        { "action": "money-forward_*", "resource": "*", "effect": "allow" }
       ]
     }
   },

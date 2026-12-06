@@ -10,6 +10,7 @@
     "allow": [
       "mcp(notion/notion-fetch)",
       "mcp(outlook/*)",
+      "mcp(money-forward/*)",
       "command(git status)",
       "command(git diff)",
       "command(git show)",
