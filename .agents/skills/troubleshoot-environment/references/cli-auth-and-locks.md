@@ -12,4 +12,4 @@ CLIは`uv`・`gh`など通常のコマンド名で実行・提示する。aqua�
 
 環境変数による認証の優先順位は[GitHub CLIの環境変数](https://cli.github.com/manual/gh_help_environment)、アカウントの確認・切り替え方法は[`gh auth status`](https://cli.github.com/manual/gh_auth_status)と[`gh auth switch`](https://cli.github.com/manual/gh_auth_switch)を参照する。
 
-`aqua`やaqua管理のコマンドでは、キャッシュ・メタデータへの書き込みやダウンロードが必要になる場合がある。サンドボックス内でのエラーは、`references/sandbox.md`の条件で本来の処理への影響を確認してから再試行を判断する。`command not found`では、PATHの確認手順を使う。
+`aqua`コマンド自体は`check-command-policy`の「サンドボックス外での再実行」に従い、サンドボックス外で実行してよい。`aqua`管理の一般コマンドでは、キャッシュ・メタデータへの書き込みやダウンロードが必要になる場合がある。サンドボックス内でのエラーは、`references/sandbox.md`の条件で本来の処理への影響を確認してから再試行を判断する。`command not found`では、PATHの確認手順を使う。
