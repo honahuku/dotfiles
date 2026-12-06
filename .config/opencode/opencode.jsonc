@@ -36,7 +36,7 @@
         "type": "local",
         "command": [
           "/home/honahuku/.local/share/mise/shims/node",
-          "/home/honahuku/git/honahuku/mcp-servers/money-forward/vendor/money-forward-mcp-community/dist/cli.js",
+          "/home/honahuku/git/honahuku/mcp-servers/money-forward/dist/cli.js",
           "serve"
         ]
       }
