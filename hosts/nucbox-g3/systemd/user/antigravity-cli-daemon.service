@@ -1,0 +1,20 @@
+[Unit]
+Description=antigravity remote-control daemon
+After=network.target
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+Environment=AGY_CLI_DISABLE_AUTO_UPDATE=1
+Environment=AQUA_GLOBAL_CONFIG=%h/aqua.yaml:%h/git/honahuku/dotfiles/hosts/nucbox-g3/aqua.yaml
+Environment=PATH=%h/.local/bin:%h/.local/share/aquaproj-aqua/bin:%h/.local/share/mise/shims:/usr/local/bin:/usr/bin:/bin
+ExecStart=%h/.local/share/aquaproj-aqua/bin/agy remote-control serve
+Restart=on-failure
+RestartSec=10s
+RestartPreventExitStatus=3
+TimeoutStopSec=30s
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=default.target

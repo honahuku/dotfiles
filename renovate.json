@@ -23,7 +23,8 @@
   ],
   "lockFileMaintenance": {
     "enabled": true,
-    "groupName": "lock file maintenance"
+    "groupName": "lock file maintenance",
+    "automerge": true
   },
   "packageRules": [
     {
@@ -77,7 +78,7 @@
         "custom.regex"
       ],
       "matchFileNames": [
-        "aqua.yaml"
+        "**/aqua.yaml"
       ],
       "groupName": "aqua tools"
     },
@@ -102,7 +103,7 @@
         "custom.regex"
       ],
       "matchFileNames": [
-        "aqua.yaml"
+        "**/aqua.yaml"
       ],
       "minimumReleaseAge": "7 days",
       "minimumReleaseAgeBehaviour": "timestamp-required"
@@ -115,10 +116,12 @@
       "versioning": "node"
     },
     {
-      "description": "minor と patch の更新を自動マージする",
+      "description": "minor・patch・pin・digest の更新を自動マージする",
       "matchUpdateTypes": [
         "minor",
-        "patch"
+        "patch",
+        "pin",
+        "digest"
       ],
       "automerge": true
     },
