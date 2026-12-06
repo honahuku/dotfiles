@@ -15,6 +15,13 @@
         "/home/honahuku/git/honahuku/mcp-servers/outlook/src/index.js"
       ]
     },
+    "money-forward": {
+      "command": "/home/honahuku/.local/share/mise/shims/node",
+      "args": [
+        "/home/honahuku/git/honahuku/mcp-servers/money-forward/vendor/money-forward-mcp-community/dist/cli.js",
+        "serve"
+      ]
+    },
     "xpost": {
       "command": "uv",
       "args": [
