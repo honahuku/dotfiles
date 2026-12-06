@@ -9,6 +9,7 @@
   "permissions": {
     "allow": [
       "mcp(notion/notion-fetch)",
+      "mcp(outlook/*)",
       "command(git status)",
       "command(git diff)",
       "command(git show)",
