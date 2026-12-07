@@ -216,14 +216,14 @@ def _format_codex_claude_body(cache: dict[str, Any], config: dict[str, Any]) -> 
     if not _is_finite_number(budget) or budget <= 0:
         return "利用額不明"
     ratio = math.floor(total_usd / budget * 100 + 0.5)
-    summary = f"${total_usd:,.2f} / ${budget:,.2f} ({ratio}%)"
+    summary = f"${total_usd:,.1f} ({ratio}%) / ${budget:,.1f}"
     pace = cache.get("pace_percent")
-    if _is_finite_number(pace):
-        diff = ratio - math.floor(float(pace) + 0.5)
-        amount = total_usd - budget * float(pace) / 100
-        direction = "under" if amount < 0 else "over" if amount > 0 else "on pace"
-        summary += f" | {direction} ${abs(amount):,.2f} ({abs(diff)}pt)"
-    return summary
+    if not _is_finite_number(pace):
+        return summary
+    diff = ratio - math.floor(float(pace) + 0.5)
+    amount = total_usd - budget * float(pace) / 100
+    direction = "under" if amount < 0 else "over" if amount > 0 else "on pace"
+    return f"{summary} | {direction} ${abs(amount):,.1f} ({abs(diff)}%)"
 
 
 def _read_codex_usage(config: dict[str, Any]) -> float:
