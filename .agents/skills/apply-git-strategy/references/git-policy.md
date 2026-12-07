@@ -69,7 +69,7 @@ merge・PRのReady化・コメント投稿にはこの例外を適用しない�
 
 - PRをマージした直後だけでなく、作業開始・完了時やブランチ一覧の確認でマージ済みブランチを見つけたときも整理する。default branchへ取り込み済みのブランチと、PR状態が`MERGED`のhead branchが対象である。未コミット変更がなく、下記の使用中条件にも当たらなければ、明示的な依頼を待たずローカル・リモートのブランチを削除する。
 - PRのhead branchを削除するときは、PRのマージ状態・head branch名・head SHAを確認する。リモートbranchの現在のSHA、ローカルbranchのSHAがPRのhead SHAと一致する場合だけ削除する。マージ後にbranchが進んでいれば削除しない。PRがないbranchは、default branchへの取り込みをGitの祖先関係で確認する。open PRのbranchは削除しない。
-- branchがworktreeで使用中なら、status・差分・未追跡ファイルを確認する。未コミット変更がある、別セッションが使用中、または使用状況が不明なworktreeは保持する。cleanで、完了済みと分かり、使用中でないworktreeだけ通常の`git worktree remove`で外してからbranchを削除する。worktreeがないローカルbranchは作業差分がないものとして扱える。
+- branchがworktreeで使用中なら、status・差分・未追跡ファイルを確認する。未コミット変更がある、別セッションが使用中、または使用状況が不明なworktreeは保持する。cleanで、完了済みと分かり、使用中でないworktreeだけ通常の`git worktree remove`で外してからbranchを削除する。`gh pr merge --delete-branch`がworktree使用中を理由にローカル削除を保留した場合も、条件を確認してこの整理を続ける。マージ依頼は、PRとhead SHAを確認したうえでローカル・リモート両branchが消えたことを確認するまで完了扱いにしない。worktreeがないローカルbranchは作業差分がないものとして扱える。
 - リモートbranchは確認したhead branch名とSHAが一致する場合に`git push origin --delete <branch>`で削除する。ローカルbranchは`git branch -d`を使う。squash・rebase mergeで拒否された場合に限り、PR状態とhead SHAが一致する元branchに`git branch -D`を使う。PRがMERGEDでもSHAが異なるbranchを強制削除しない。
 - 削除を外部の承認レビューに渡す際は、[承認レビューへ渡す根拠](../../check-command-policy/references/command-policy.md#外部の承認レビューへ渡す根拠)に従い、本人のマージ依頼と削除を含む規則の原文、マージ状態・head SHA・各ブランチのSHA・worktreeの使用状況を実行要求に示す。拒否された場合は、欠けていた確認済みの根拠があれば添えて再審査し、拒否を迂回しない。
 - PRのマージ状態、SHA、差分、worktreeの利用状況のいずれかを確認できない場合は削除を止め、確認できない理由と対象を報告する。既存変更を破棄したり、`worktree remove --force`を使ったりしない。
