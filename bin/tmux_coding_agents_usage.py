@@ -43,13 +43,6 @@ def _is_finite_number(value: Any) -> bool:
     )
 
 
-def _format_pace_label(diff: int) -> str:
-    """ペース差を符号付きで表す。差が0でも「ペース通り」にはしない。"""
-    if diff == 0:
-        return "ペース +-0pt"
-    return f"ペース {diff:+d}pt"
-
-
 def _parse_iso_timestamp(value: Any) -> float | None:
     """タイムゾーン付きISO 8601文字列をUNIX秒へ変換する。"""
     if not isinstance(value, str) or not value.strip():
@@ -428,7 +421,7 @@ def format_agy_status(
     if reset_at is not None and reset_at <= current:
         # リセット後に古い使用率を出し続けないため非表示にする。
         return ""
-    summary = f"{used_percent}%"
+    summary = f"{used_percent}% (5h)"
     if reset_at is None:
         return summary
     start_at = _parse_iso_timestamp(cache.get("start_time"))
@@ -440,7 +433,9 @@ def format_agy_status(
     remaining = reset_at - current
     if 0 < remaining <= window:
         elapsed_percent = math.floor((window - remaining) / window * 100 + 0.5)
-        summary += f" ({_format_pace_label(used_percent - elapsed_percent)})"
+        diff = used_percent - elapsed_percent
+        direction = "under" if diff < 0 else "over" if diff > 0 else "on pace"
+        summary += f" | {direction} {abs(diff)}pt"
     return summary
 
 
@@ -879,7 +874,11 @@ def main() -> int:
                 _request_refresh(cache_path)
             except OSError:
                 pass
-        parts.append(_format_monthly_body(cache, config))
+        monthly = _format_monthly_body(cache, config)
+        if mode == "agy_opencode":
+            parts.insert(0, monthly)
+        else:
+            parts.append(monthly)
     print(combine_status_parts(parts))
     return 0
 
