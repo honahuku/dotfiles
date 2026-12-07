@@ -39,7 +39,9 @@ dotfilesをCoding Agentsが更新した場合は、mainへの取り込みを確�
 
 dotfilesのコードを端末のあるべき状態として扱う。miseによる設定反映は影響が本人の環境に限られるため、Coding Agentsによる実行を恒常的に許可する。Terraform apply・デプロイは適用対象と影響範囲が異なるため、対象ごとに明示許可を得てから実行する。
 
-適用前に`mise dot status`・`mise dot diff`・`mise dot apply --dry-run`で配置先、変更内容、起動されるhookを確認する。新規配置と、mainの変更に対応する管理対象の更新を適用する。ホームへの書き込みはサンドボックス外で実行する。削除・管理対象外の既存ファイルの置換・ユーザー編集との競合・適用エラーがあれば、`--force`や`--prune`を使わず停止し、`~/.agents/skills/troubleshoot-environment/references/manual-operations.md`に従う。
+配置状態を調べる前に、配置先のリンクと配置定義から、その端末の合成設定を管理するcheckoutを特定する。`mise -C <管理checkout> config ls`で実際に読み込まれる設定を確認し、環境変数や探索範囲の影響で対象の設定が欠けていないことを確かめる。対象設定が不明・未読込の場合は配置状態を判断せず、正しい設定を読み込んで再確認する。構成の一部だけの設定で出たdriftやorphanedを、端末全体の不要な配置とみなさない。
+
+適用前に同じ管理checkoutの`mise dot status`・`mise dot diff`・`mise dot apply --dry-run`で配置先、変更内容、起動されるhookを確認する。新規配置と、mainの変更に対応する管理対象の更新を適用する。ホームへの書き込みはサンドボックス外で実行する。削除・管理対象外の既存ファイルの置換・ユーザー編集との競合・適用エラーがあれば、`--force`や`--prune`を使わず停止し、`~/.agents/skills/troubleshoot-environment/references/manual-operations.md`に従う。
 
 miseの実行でdriftが検出されたら、コマンドの終了成否にかかわらず全件を報告し、宣言された状態と実際の状態を照合して、あるべき状態と具体的な対応案を示す。出力が切れていたら対象を絞って取り直す。stale linkやorphaned entryは由来と必要性を確認し、削除を含む場合は対象を明示して対応案を示す。
 
