@@ -61,7 +61,7 @@ draftを含むPR作成・本文更新・Ready化前に、次の項目を確認�
 5. `write-technical-docs`の`references/technical-writing.md`「文体と簡潔さ」と、`review-output`の主述・修飾語の確認を完了したか。
 6. `review-output`の「説明先をまたぐ重複チェック」を完了したか。試行錯誤や執筆方針の宣言も除いたか。
 7. 根拠を一次情報で確認したか。仕様・設計判断の出典は該当箇所の近くに置く。コードの参照はコミットSHAと行番号で固定する。ログは再現可能な検索クエリで示す。
-8. 分割PRは相互に参照できるか。関連PRやIssueの表記は`review-output`の`references/output-policy.md`「記号・書式」に従う。解決対象のIssueがある場合は`Closes #<number>`（別リポジトリは`Closes <owner>/<repo>#<number>`）でひもづけているか。Slack・Notionなどは、生のIDではなく内容が分かるリンクにしたか。
+8. 分割PRは相互に参照できるか。関連PRやIssueの表記は`review-output`の`references/output-policy.md`「記号・書式」に従う。参照URLを投稿前に文字列として確認し、URLの末尾へ説明を連結していないか。解決対象のIssueがある場合は`Closes #<number>`（別リポジトリは`Closes <owner>/<repo>#<number>`）でひもづけているか。Slack・Notionなどは、生のIDではなく内容が分かるリンクにしたか。
 9. Test planはリポジトリで定められた項目・CI結果に限り、確認済みと未確認を区別したか。観測する応答と確認できる範囲を照合し、技術的な認識の訂正を関連する説明・確認条件にも反映したか。
 
 ### 分量の判断
