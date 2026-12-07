@@ -236,7 +236,7 @@ class CodingAgentsUsageTests(unittest.TestCase):
             },
         )
 
-        self.assertEqual("󰚩 $20.00 / $15,000.00 (0%) | under $2,680.00 (18pt)", status)
+        self.assertEqual("󰚩 $20.0 (0%) / $15,000.0 | under $2,680.0 (18%)", status)
 
     def test_status_omits_pace_when_missing(self):
         status = usage.format_status(
@@ -248,7 +248,7 @@ class CodingAgentsUsageTests(unittest.TestCase):
             {"mode": "codex_claude", "monthly_budget_usd": 15000, "timezone": "UTC"},
         )
 
-        self.assertEqual("󰚩 $10.00 / $15,000.00 (0%)", status)
+        self.assertEqual("󰚩 $10.0 (0%) / $15,000.0", status)
 
     def test_status_requires_cost_but_not_fx(self):
         self.assertEqual(
@@ -259,7 +259,7 @@ class CodingAgentsUsageTests(unittest.TestCase):
             ),
         )
         self.assertEqual(
-            "󰚩 $10.00 / $15,000.00 (0%)",
+            "󰚩 $10.0 (0%) / $15,000.0",
             usage.format_status(
                 {"cost_usd": 10.0, "fx_rate": None, "pace_percent": None},
                 {"mode": "codex_claude", "monthly_budget_usd": 15000, "timezone": "UTC"},
@@ -343,7 +343,7 @@ class MonthlyPaceLabelTests(unittest.TestCase):
             {"mode": "codex_claude", "monthly_budget_usd": 100, "timezone": "UTC"},
         )
 
-        self.assertEqual("󰚩 $10.00 / $100.00 (10%) | on pace $0.00 (0pt)", status)
+        self.assertEqual("󰚩 $10.0 (10%) / $100.0 | on pace $0.0 (0%)", status)
         self.assertNotIn("ペース通り", status)
 
 
@@ -850,7 +850,7 @@ class MainTests(unittest.TestCase):
             monthly_cache=self._fresh_codex_claude_cache(),
         )
 
-        self.assertEqual("󰚩 $20.00 / $15,000.00 (0%) | under $2,680.00 (18pt)\n", out)
+        self.assertEqual("󰚩 $20.0 (0%) / $15,000.0 | under $2,680.0 (18%)\n", out)
 
     def test_record_flag_prints_nothing_and_exits_zero_even_for_bad_input(self):
         payload = json.dumps({"quota": {"gemini-5h": {"remaining_fraction": 0.5}}})
