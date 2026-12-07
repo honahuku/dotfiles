@@ -654,21 +654,21 @@ class FormatAgyStatusTests(unittest.TestCase):
             remaining_fraction=0.79, reset_time=_iso(NOW + 18000 - 1680)
         )
 
-        self.assertEqual("21% (ペース +12pt)", usage.format_agy_status(cache, NOW))
+        self.assertEqual("21% (5h) | over 12pt", usage.format_agy_status(cache, NOW))
 
     def test_shows_headroom_as_negative_pace(self):
         cache = _agy_cache(
             remaining_fraction=1.0, reset_time=_iso(NOW + 18000 - 1680)
         )
 
-        self.assertEqual("0% (ペース -9pt)", usage.format_agy_status(cache, NOW))
+        self.assertEqual("0% (5h) | under 9pt", usage.format_agy_status(cache, NOW))
 
     def test_shows_plus_minus_zero_when_on_pace(self):
         cache = _agy_cache(
             remaining_fraction=0.91, reset_time=_iso(NOW + 18000 - 1680)
         )
 
-        self.assertEqual("9% (ペース +-0pt)", usage.format_agy_status(cache, NOW))
+        self.assertEqual("9% (5h) | on pace 0pt", usage.format_agy_status(cache, NOW))
 
     def test_hides_expired_window(self):
         for offset in (0, -60):
@@ -679,7 +679,7 @@ class FormatAgyStatusTests(unittest.TestCase):
     def test_omits_pace_when_reset_is_beyond_the_window(self):
         cache = _agy_cache(remaining_fraction=0.79, reset_time=_iso(NOW + 18001))
 
-        self.assertEqual("21%", usage.format_agy_status(cache, NOW))
+        self.assertEqual("21% (5h)", usage.format_agy_status(cache, NOW))
 
     def test_derives_reset_from_recorded_seconds(self):
         cache = _agy_cache(
@@ -688,11 +688,11 @@ class FormatAgyStatusTests(unittest.TestCase):
             recorded_at=NOW,
         )
 
-        self.assertEqual("21% (ペース +12pt)", usage.format_agy_status(cache, NOW))
+        self.assertEqual("21% (5h) | over 12pt", usage.format_agy_status(cache, NOW))
 
     def test_omits_pace_without_reset_information(self):
         self.assertEqual(
-            "0%", usage.format_agy_status(_agy_cache(remaining_fraction=1.0), NOW)
+            "0% (5h)", usage.format_agy_status(_agy_cache(remaining_fraction=1.0), NOW)
         )
 
     def test_uses_explicit_start_time_for_window_length(self):
@@ -703,7 +703,7 @@ class FormatAgyStatusTests(unittest.TestCase):
             reset_time=_iso(NOW + 18000),
         )
 
-        self.assertEqual("50% (ペース +-0pt)", usage.format_agy_status(cache, NOW))
+        self.assertEqual("50% (5h) | on pace 0pt", usage.format_agy_status(cache, NOW))
 
     def test_rejects_invalid_remaining_fraction(self):
         for value in (None, True, float("nan"), "0.5"):
@@ -802,7 +802,7 @@ class MainTests(unittest.TestCase):
         )
 
         self.assertEqual(0, code)
-        self.assertRegex(out, r"^󰚩 21% \(ペース [+-]\d+pt\) \| ≈¥2,258\n$")
+        self.assertRegex(out, r"^󰚩 ≈¥2,258 \| 21% \(5h\) \| (?:under|over|on pace) \d+pt\n$")
         request_refresh.assert_not_called()
         request_agy_refresh.assert_not_called()
 
@@ -812,7 +812,7 @@ class MainTests(unittest.TestCase):
         )
 
         self.assertEqual(0, code)
-        self.assertRegex(out, r"^󰚩 21% \(ペース [+-]\d+pt\)\n$")
+        self.assertRegex(out, r"^󰚩 21% \(5h\) \| (?:under|over|on pace) \d+pt\n$")
         request_refresh.assert_called_once()
 
     def test_stale_agy_cache_triggers_agy_refresh(self):
