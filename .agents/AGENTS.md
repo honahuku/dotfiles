@@ -26,6 +26,7 @@
 - 独自コード・hook・変換層・新ルールを増やす前に、対象ツールの標準機能や既存ルールへの統合で代替できないか確認する。標準機能で要件を満たせず独自機構や妥協が必要な場合は、実装前に理由と保守コストを伝えて判断を仰ぐ。
 - ツールは目的に合うものを選び、本人の明示指示なしに書き捨てスクリプトやインラインコード（`python3 -c`等）を作成・実行しない。実行前は`check-command-policy`の「汎用プログラミング言語・スクリプト」を確認する。汎用言語・パッケージ実行ツール・シェルインタプリタ・実行権限の変更は、コマンド名だけを理由に禁止せず、内容・入力・対象・副作用と可逆性を確認する。
 - サンドボックス外での実行、検証失敗時の再試行、メッセージ送信・Git管理外の変更、Git操作・`git rebase`等の履歴改変は、下表の対応スキルに従う。
+- `tasks`は初回から毎回サンドボックス外で実行する。操作自体の許可は別に確認する。詳細は[実行条件](skills/check-command-policy/references/command-policy.md#tasksの実行条件)に従う。
 - `honahuku/feed-subscriber`のPRを`main`へマージした後は、最新mainからバイナリをビルドして`/usr/local/bin/feed-subscriber`へ配置し、`feed-subscriber.service`を再起動して状態と起動ログを確認する。
 - TruffleHogのエラー時は回避を試さず停止する。出力の詳細を確認して本人へ報告し、確認が届くまで作業を続けない。
 - PR・Issueへのコメント投稿と`gh api`書き込みは外部へ残る不可逆な操作として明示許可を得る（`gh api`は既定で`--method GET`、通知の既読化・購読解除は許可不要）。
@@ -69,7 +70,7 @@
 | 他人のPRのレビュー | `review` |
 | 解説・説明・仕組み・概念・手順・比較・変更の理解を求められたとき。技術分野以外も含む | `explain-with-visuals`。説明を組み立てる前に読む |
 | MCPの利用、Notion操作 | `check-mcp-policy` |
-| コマンドが見つからない（`command not found`）、実行制限・hook拒否・環境の不具合、不可逆操作の手動依頼 | `troubleshoot-environment`、`~/.agents/skills/troubleshoot-environment/references/manual-handoff.md`、`manual-operations.md` |
+| コマンドが見つからない（`command not found`）、実行制限・hook拒否・サンドボックス内の権限エラー・環境の不具合、不可逆操作の手動依頼 | `troubleshoot-environment`。停止を判断する前に症状に対応する資料を確認し、許可された再試行と元の依頼を続行する |
 | メモリの作成・追記・共有、保存先の判断 | `check-memory-placement`、`~/.agents/skills/write-agent-instructions/references/context-policy.md` |
 | 健康・集中時間・キャリア等の個人文脈 | `use-personal-context` |
 | 口調・呼称・応答方針へのフィードバック | `update-response-guidelines` |
