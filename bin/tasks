@@ -14,6 +14,7 @@
 
 import argparse
 import contextlib
+import errno
 import fcntl
 import json
 import math
@@ -114,13 +115,22 @@ def _acquire_store_lock() -> None:
     if _store_lock_file is not None:
         return
     lock_path = _lock_path()
-    lock_path.parent.mkdir(parents=True, exist_ok=True)
-    # saveまでロックを保持し、取得に失敗した場合だけここでファイルを閉じる。
-    with contextlib.ExitStack() as stack:
-        lock_file = stack.enter_context(open(lock_path, "w"))
-        fcntl.flock(lock_file, fcntl.LOCK_EX)
-        _store_lock_file = lock_file
-        _store_lock_stack = stack.pop_all()
+    try:
+        lock_path.parent.mkdir(parents=True, exist_ok=True)
+        # saveまでロックを保持し、取得に失敗した場合だけここでファイルを閉じる。
+        with contextlib.ExitStack() as stack:
+            lock_file = stack.enter_context(open(lock_path, "w"))
+            fcntl.flock(lock_file, fcntl.LOCK_EX)
+            _store_lock_file = lock_file
+            _store_lock_stack = stack.pop_all()
+    except OSError as exc:
+        if exc.errno not in (errno.EROFS, errno.EACCES, errno.EPERM):
+            raise
+        raise ValueError(
+            f"ロックファイル {lock_path} を作成または取得できません: {exc.strerror}。"
+            "読み取り操作にもロックが必要です。サンドボックス内で実行している場合は、"
+            "許可を確認してサンドボックス外で同じコマンドを再実行してください。"
+        ) from exc
 
 
 def _release_store_lock() -> None:
