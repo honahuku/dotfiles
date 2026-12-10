@@ -24,7 +24,7 @@ jobs:
           persist-credentials: false
       - uses: jdx/mise-action@v5
         with:
-          version: "2026.12.0"
+          version: "2026.12.1"
           install: false
       - name: Validate task definitions
         run: mise tasks validate --json
