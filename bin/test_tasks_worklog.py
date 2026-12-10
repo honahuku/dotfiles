@@ -126,6 +126,24 @@ def test_work_set_start_only(tasks, capsys):
     assert entry["hours"] is None
 
 
+def test_work_punches_complete_previously_recorded_start(tasks, capsys):
+    tasks.run("work", "punches", "--punch", "start:2026/06/08 09:00:00")
+    capsys.readouterr()
+    tasks.run("work", "show", "log", "--date", "2026-06-08")
+    recorded = json.loads(capsys.readouterr().out)
+    assert recorded["start"] == "09:00"
+    assert recorded["end"] is None
+
+    tasks.run(
+        "work", "punches", "--punch", f"start:2026/06/08 {recorded['start']}:00",
+        "--punch", "end:2026/06/08 18:00:00",
+    )
+    capsys.readouterr()
+    tasks.run("work", "show", "log", "--date", "2026-06-08")
+    completed = json.loads(capsys.readouterr().out)
+    assert completed["segments"] == [{"start": "09:00", "end": "18:00"}]
+
+
 def test_work_punches_keep_overnight_end_and_next_day_start(tasks, capsys):
     tasks.run(
         "work",
