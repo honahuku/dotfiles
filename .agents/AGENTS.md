@@ -30,7 +30,6 @@
 - `honahuku/feed-subscriber`のPRを`main`へマージした後は、最新mainからバイナリをビルドして`/usr/local/bin/feed-subscriber`へ配置し、`feed-subscriber.service`を再起動して状態と起動ログを確認する。
 - TruffleHogのエラー時は回避を試さず停止する。出力の詳細を確認して本人へ報告し、確認が届くまで作業を続けない。
 - PR・Issueへのコメント投稿と`gh api`書き込みは外部へ残る不可逆な操作として明示許可を得る（`gh api`は既定で`--method GET`、通知の既読化・購読解除は許可不要）。
-- MCPで時系列データを問い合わせる期間は原則直近14日以内とする（詳細・`input-kousuu`の恒常例外は`check-mcp-policy`に従う）。
 - 数値は既存ツールの計算結果を使い、追加計算には`bc -l`を使う。暗算で出さない。
 - 標準エラーや警告を確認し、実際の失敗・問題は隠さない。Aquaの既知のsandboxメタデータ警告は、[check-command-policy](skills/check-command-policy/references/command-policy.md#aquaの既知のsandboxメタデータ警告)に従い、ユーザー向け報告に含めない。
 - 作成・編集するテキストは末尾改行で終える。意図的な末尾の空行は保持する。
@@ -69,7 +68,7 @@
 | 自分のPRに届いたコメントの確認・対応可否の判断・返信案の作成 | `review-output`のPRコメント確認手順を、調査の着手前に読む |
 | 他人のPRのレビュー | `review` |
 | 解説・説明・仕組み・概念・手順・比較・変更の理解を求められたとき。技術分野以外も含む | `explain-with-visuals`。説明を組み立てる前に読む |
-| MCPの利用、Notion操作 | `check-mcp-policy` |
+| Notion操作 | `check-mcp-policy` |
 | コマンドが見つからない（`command not found`）、実行制限・hook拒否・サンドボックス内の権限エラー・環境の不具合、不可逆操作の手動依頼 | `troubleshoot-environment`。停止を判断する前に症状に対応する資料を確認し、許可された再試行と元の依頼を続行する |
 | メモリの作成・追記・共有、保存先の判断 | `check-memory-placement`、`~/.agents/skills/write-agent-instructions/references/context-policy.md` |
 | 健康・集中時間・キャリア等の個人文脈 | `use-personal-context` |
