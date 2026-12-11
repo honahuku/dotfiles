@@ -5,6 +5,8 @@ description: 明示された勤怠打刻と休暇取得を記録し、勤怠サ�
 
 明示された勤怠打刻と休暇取得を記録し、当日の勤怠を確認して日次ノートを更新する。引数: $ARGUMENTS
 
+操作前に[check-command-policyのサンドボックス外実行の条件](../check-command-policy/references/command-policy.md#サンドボックス外での再実行)を確認する。
+
 `tasks`を使う前に、[check-command-policyの「tasksの実行条件」](../check-command-policy/references/command-policy.md#tasksの実行条件)を適用する。初回から毎回サンドボックス外で実行し、サンドボックス内で試してから再実行しない。`Read-only file system`などの失敗では実行情報からサンドボックス内外を確認する。サンドボックス内の試行だった場合は、再実行前にログと未記録一覧を読み、部分保存の有無を確認してから同じコマンドをサンドボックス外で再試行する。サンドボックス外で失敗した場合は、状態を確認して原因を調べ、盲目的に再実行しない。詳細は[troubleshoot-environmentの「サンドボックス内の失敗から復旧する」](../troubleshoot-environment/references/sandbox.md#サンドボックス内の失敗から復旧する)に従う。
 
 ## 手順
