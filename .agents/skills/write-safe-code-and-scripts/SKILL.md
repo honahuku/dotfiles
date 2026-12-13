@@ -1,6 +1,6 @@
 ---
 name: write-safe-code-and-scripts
-description: コード・Pythonやシェル等のスクリプト（作業用の一時スクリプトを含む）・nvim設定・hook・Dockerfile・インフラ設定を作成・修正するときに、本人の明示指示を待たず自動で使い、実行制約の確認と提示・実行前のlint・fmt・スタイルガイド照合を行う。
+description: コード・ツール・MCPサーバー・Pythonやシェル等のスクリプト（作業用の一時スクリプトを含む）・nvim設定・hook・Dockerfile・インフラ設定を作成・修正するときに、本人の明示指示を待たず自動で使い、実行制約の確認と提示・既定保存先の確認・実行前のlint・fmt・スタイルガイド照合を行う。
 ---
 
 # コードとスクリプトの編集・検証
@@ -14,7 +14,7 @@ description: コード・Pythonやシェル等のスクリプト（作業用の�
 | 場面 | 資料 |
 | --- | --- |
 | 新規スクリプトの作成、コマンド・ラッパーの実行 | [シェルスクリプトとシェルコマンド](references/execution-constraints.md#シェルスクリプトとシェルコマンド)、[check-command-policy](../check-command-policy/SKILL.md)に従って操作条件を定める見出しを参照 |
-| テキストファイルの編集 | 共通の`~/.agents/skills/write-safe-code-and-scripts/references/editing-policy.md` |
+| テキストファイルの編集、既定保存先の設計 | [ファイル編集と検証](references/editing-policy.md) |
 | 編集後のlint・fmt・スタイル確認、警告の判断 | `references/code-validation.md`、`references/languages.md`の該当言語 |
 | Terraform・Kubernetes manifestの編集やmerge | `references/infrastructure.md` |
 
