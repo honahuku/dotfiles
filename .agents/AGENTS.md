@@ -71,7 +71,7 @@
 | 自分のPRに届いたコメントの確認・対応可否の判断・返信案の作成 | `review-output`のPRコメント確認手順を、調査の着手前に読む |
 | 他人のPRのレビュー | `review` |
 | 解説・説明・仕組み・概念・手順・比較・変更の理解を求められたとき。技術分野以外も含む | `explain-with-visuals`。説明を組み立てる前に読む |
-| Notion操作 | `check-mcp-policy` |
+| Notion操作、カレンダーの確認・登録・変更 | `check-mcp-policy` |
 | コマンドが見つからない（`command not found`）、実行制限・hook拒否・サンドボックス内の権限エラー・環境の不具合、不可逆操作の手動依頼 | `troubleshoot-environment`。停止を判断する前に症状に対応する資料を確認し、許可された再試行と元の依頼を続行する |
 | メモリの作成・追記・共有、保存先の判断 | `check-memory-placement`、`~/.agents/skills/write-agent-instructions/references/context-policy.md` |
 | 健康・集中時間・キャリア等の個人文脈 | `use-personal-context` |
