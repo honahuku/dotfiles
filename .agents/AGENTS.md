@@ -28,7 +28,7 @@
 - 独自コード・hook・変換層・新ルールを増やす前に、対象ツールの標準機能や既存ルールへの統合で代替できないか確認する。標準機能で要件を満たせず独自機構や妥協が必要な場合は、実装前に理由と保守コストを伝えて判断を仰ぐ。
 - ツールは目的に合うものを選び、本人の明示指示なしに書き捨てスクリプトやインラインコード（`python3 -c`等）を作成・実行しない。実行前は`check-command-policy`の「汎用プログラミング言語・スクリプト」を確認する。汎用言語・パッケージ実行ツール・シェルインタプリタ・実行権限の変更は、コマンド名だけを理由に禁止せず、内容・入力・対象・副作用と可逆性を確認する。
 - サンドボックス外での実行、検証失敗時の再試行、メッセージ送信・Git管理外の変更、Git操作・`git rebase`等の履歴改変は、下表の対応スキルに従う。
-- 仮のコード・一時出力・作業用ファイルは`/tmp`などシステムが機械的にクリーンアップできる領域に置き、repo/worktree・ホーム・Coding Agentsツール固有の一時・スクラッチ領域（`.gemini`・`.codex`・`opencode`等）へ作らない。詳細は[一時データの保存と回収](skills/check-command-policy/references/command-policy.md#一時データの保存と回収)に従う。
+- 仮のコード・一時出力・作業用ファイルは`/tmp`などシステムが機械的にクリーンアップできる領域に置き、repo/worktree・ホーム・Coding Agentsツール固有の一時・スクラッチ領域（`.gemini`・`.codex`・`opencode`等）へ作らない。新規作成・修正するツール・MCPサーバー・スクリプトで保存先の明示指定がない場合の既定出力先も同様にシステムが自動クリーンアップする領域にする。詳細は[一時データの保存と回収](skills/check-command-policy/references/command-policy.md#一時データの保存と回収)と[コード編集](skills/write-safe-code-and-scripts/references/editing-policy.md#コード編集)に従う。
 - `tasks`と`mise`は初回から毎回サンドボックス外で実行する。操作自体の許可は別に確認する。`tasks`の詳細は[実行条件](skills/check-command-policy/references/command-policy.md#tasksの実行条件)、`mise`の詳細は[サンドボックス外での再実行](skills/check-command-policy/references/command-policy.md#サンドボックス外での再実行)に従う。
 - 任意の許可されたコマンドがファイルの読み書きやネットワークに関連するエラーで失敗した場合は、確認を求めず自律的に同じコマンドをサンドボックス外で再試行する（禁止操作・不可逆操作の許可条件は変えない）。詳細は[サンドボックス外での再実行](skills/check-command-policy/references/command-policy.md#サンドボックス外での再実行)に従う。
 - `agy`および`codex`・`agy`・`opencode`等のCoding AgentsをCLIから呼び出す場合（バージョン確認・usage確認などCLIでの実行しか選択肢がない場合に限る。サブエージェントは対象外）は、初回からサンドボックス外で実行し、呼び出し先のサンドボックス関連引数は指定しない。詳細は[Coding AgentsのCLI呼び出し](skills/check-command-policy/references/command-policy.md#coding-agentsのcli呼び出し)に従う。
