@@ -15,9 +15,13 @@ depends_post = ["skill-creator:dependencies"]
 ["setup:host-tools"]
 description = "対象ホスト専用のCLIを導入する"
 run = '''
-host_config={{ vars.public_root | default(value=config_root) | quote }}/hosts/$(hostname)/aqua.yaml
+host_dir={{ vars.public_root | default(value=config_root) | quote }}/hosts/$(hostname)
+host_config="$host_dir/aqua.yaml"
 if [ -f "$host_config" ]; then
   aqua -c "$host_config" install
+fi
+if [ -f "$host_dir/mise.toml" ]; then
+  mise -C "$host_dir" install
 fi
 '''
 

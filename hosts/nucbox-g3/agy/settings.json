@@ -62,7 +62,8 @@
       "command(gh)",
       "command(cat)",
       "command(opencode)",
-      "command(rg)"
+      "command(rg)",
+      "mcp(money-forward/money_forward_get_cashflow_summary)"
     ],
     "deny": [
       "command(rm)",
@@ -75,6 +76,7 @@
       "command(gio trash --restore)"
     ]
   },
+  "queuedMessages": "send-immediately",
   "statusLine": {
     "type": "command",
     "command": "~/.local/bin/tmux_coding_agents_usage.py --record-agy-statusline",
@@ -85,7 +87,8 @@
   "trustedWorkspaces": [
     "/home/honahuku/git/honahuku",
     "/home/honahuku/sandbox",
-    "/home/honahuku/git/honahuku/mcp-servers"
+    "/home/honahuku/git/honahuku/mcp-servers",
+    "/home/honahuku/git/honahuku/old-honahuku.com"
   ],
   "useG1Credits": true
 }
