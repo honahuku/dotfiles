@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import calendar
 import datetime as dt
 import json
 import math
@@ -172,11 +173,10 @@ def usd_to_jpy(
     return float(amount)
 
 
-def _budget_for_today(config: dict[str, Any]) -> float | None:
+def _budget_for_date(config: dict[str, Any], today: str) -> float | None:
     budget = config.get("monthly_budget_usd")
     if not _is_finite_number(budget):
         return None
-    today = _current_date(config)
     resolved_budget = float(budget)
     for override in config.get("budget_overrides", []):
         if not isinstance(override, dict):
@@ -212,18 +212,24 @@ def _format_codex_claude_body(cache: dict[str, Any], config: dict[str, Any]) -> 
     total_usd = cache.get("cost_usd")
     if not _is_finite_number(total_usd) or total_usd < 0 or cache.get("stale"):
         return "利用額不明"
-    budget = _budget_for_today(config)
+    today = _current_date(config)
+    budget = _budget_for_date(config, today)
     if not _is_finite_number(budget) or budget <= 0:
         return "利用額不明"
     ratio = math.floor(total_usd / budget * 100 + 0.5)
     summary = f"${total_usd:,.1f} ({ratio}%) / ${budget:,.1f}"
-    pace = cache.get("pace_percent")
-    if not _is_finite_number(pace):
-        return summary
-    diff = ratio - math.floor(float(pace) + 0.5)
-    amount = total_usd - budget * float(pace) / 100
+    date = dt.date.fromisoformat(today)
+    days_in_month = calendar.monthrange(date.year, date.month)[1]
+    weekdays = [
+        day
+        for day in range(1, days_in_month + 1)
+        if date.replace(day=day).weekday() < 5
+    ]
+    elapsed_weekdays = sum(day <= date.day for day in weekdays)
+    amount = total_usd - budget * elapsed_weekdays / len(weekdays)
+    diff = math.floor(abs(amount) / budget * 100 + 0.5)
     direction = "under" if amount < 0 else "over" if amount > 0 else "on pace"
-    return f"{summary} | {direction} ${abs(amount):,.1f} ({abs(diff)}%)"
+    return f"{summary} | {direction} ${abs(amount):,.1f} ({diff}%)"
 
 
 def _read_codex_usage(config: dict[str, Any]) -> float:
@@ -632,10 +638,6 @@ def _command_path(name: str) -> str:
     aqua_proxy = aqua_root / "bin" / name
     if aqua_proxy.is_file() and os.access(aqua_proxy, os.X_OK):
         return str(aqua_proxy)
-    if name == "tasks":
-        local_task = Path.home() / ".local/bin/tasks"
-        if local_task.is_file() and os.access(local_task, os.X_OK):
-            return str(local_task)
     return name
 
 
@@ -726,7 +728,6 @@ def _refresh(
         )
         return
 
-    previous_pace = old.get("pace_percent") if old.get("month") == month else None
     try:
         claude = _ccusage_monthly("claude", month, config, ["--mode", "calculate"])
         codex = _read_codex_usage(config or {})
@@ -741,35 +742,20 @@ def _refresh(
         keep_previous()
         return
 
-    cache: dict[str, Any] = {
-        "mode": mode,
-        "month": month,
-        "cost_usd": claude + codex,
-        "codex_usd": codex,
-        "fx_rate": fx_rate,
-        "pace_percent": previous_pace,
-        "updated_at": now,
-        "last_attempt_at": now,
-        "stale": False,
-        "error": False,
-    }
-    try:
-        work = _run_json([_command_path("tasks"), "work", "summary"])
-        target_hours = work.get("target_hours") if isinstance(work, dict) else None
-        cumulative_hours = (
-            work.get("cumulative_hours") if isinstance(work, dict) else None
-        )
-        if (
-            _is_finite_number(target_hours)
-            and _is_finite_number(cumulative_hours)
-            and target_hours > 0
-        ):
-            cache["pace_percent"] = math.floor(
-                cumulative_hours / target_hours * 100 + 0.5
-            )
-    except (OSError, RuntimeError, subprocess.TimeoutExpired, TypeError, ValueError):
-        cache["error"] = True
-    _atomic_json(cache_path, cache)
+    _atomic_json(
+        cache_path,
+        {
+            "mode": mode,
+            "month": month,
+            "cost_usd": claude + codex,
+            "codex_usd": codex,
+            "fx_rate": fx_rate,
+            "updated_at": now,
+            "last_attempt_at": now,
+            "stale": False,
+            "error": False,
+        },
+    )
 
 
 def _request_refresh(cache_path: Path, argument: str = "--refresh") -> None:
