@@ -28,6 +28,7 @@
 - 独自コード・hook・変換層・新ルールを増やす前に、対象ツールの標準機能や既存ルールへの統合で代替できないか確認する。標準機能で要件を満たせず独自機構や妥協が必要な場合は、実装前に理由と保守コストを伝えて判断を仰ぐ。
 - ツールは目的に合うものを選び、本人の明示指示なしに書き捨てスクリプトやインラインコード（`python3 -c`等）を作成・実行しない。実行前は`check-command-policy`の「汎用プログラミング言語・スクリプト」を確認する。汎用言語・パッケージ実行ツール・シェルインタプリタ・実行権限の変更は、コマンド名だけを理由に禁止せず、内容・入力・対象・副作用と可逆性を確認する。
 - サンドボックス外での実行、検証失敗時の再試行、メッセージ送信・Git管理外の変更、Git操作・`git rebase`等の履歴改変は、下表の対応スキルに従う。
+- 仮のコード・一時出力・作業用ファイルは`/tmp`などシステムが機械的にクリーンアップできる領域に置き、repo/worktree・ホーム・Coding Agentsツール固有の一時・スクラッチ領域（`.gemini`・`.codex`・`opencode`等）へ作らない。詳細は[一時データの保存と回収](skills/check-command-policy/references/command-policy.md#一時データの保存と回収)に従う。
 - `tasks`は初回から毎回サンドボックス外で実行する。操作自体の許可は別に確認する。詳細は[実行条件](skills/check-command-policy/references/command-policy.md#tasksの実行条件)に従う。
 - `honahuku/feed-subscriber`のPRを`main`へマージした後は、最新mainからバイナリをビルドして`/usr/local/bin/feed-subscriber`へ配置し、`feed-subscriber.service`を再起動して状態と起動ログを確認する。
 - TruffleHogのエラー時は回避を試さず停止する。出力の詳細を確認して本人へ報告し、確認が届くまで作業を続けない。
@@ -59,7 +60,7 @@
 | --- | --- |
 | コマンド実行・hook編集 | `check-command-policy` |
 | Git管理ファイルの編集前後、Git操作、タスク命名、Git作業の完了報告・引き渡し | [apply-git-strategy](skills/apply-git-strategy/SKILL.md)と[Git操作の許可範囲](skills/apply-git-strategy/references/git-policy.md#git操作の許可範囲)。引き渡し前は[Git管理ファイル変更後・ステージ後の報告](skills/apply-git-strategy/references/git-policy.md#git管理ファイル変更後ステージ後の報告)の全項目を完成した本文と照合する |
-| コード・設定・スクリプトの作成や修正 | `write-safe-code-and-scripts`、`~/.agents/skills/write-safe-code-and-scripts/references/editing-policy.md` |
+| コード・設定・スクリプト（作業用の一時スクリプトを含む）の作成や修正 | `write-safe-code-and-scripts`、`~/.agents/skills/write-safe-code-and-scripts/references/editing-policy.md`。作成・修正後は提示や実行確認の前に`references/code-validation.md`と`references/languages.md`でlint・fmt・スタイルガイド照合まで完了する |
 | スキル・共通指示・dotfiles・個人ツールの改善に着手 | `~/.agents/skills/write-agent-instructions/references/context-policy.md`。継続時も作業前に現在日時を確認する |
 | スキルの設計・命名案の作成、AGENTS.md・スキル・Coding Agents向けhookの作成・編集、肥大化・重複・起動条件・配置の見直し | [write-agent-instructions](skills/write-agent-instructions/SKILL.md)の[編集前](skills/write-agent-instructions/references/design-principles.md#編集前)と[完了前](skills/write-agent-instructions/references/design-principles.md#完了前) |
 | 公開スキルのmain取り込み後、本人からのmerge完了報告後 | `write-agent-instructions`の端末への反映確認に従い、同期と常用版の確認まで行う |
