@@ -60,7 +60,7 @@
 | --- | --- |
 | コマンド実行・hook編集 | `check-command-policy` |
 | Git管理ファイルの編集前後、Git操作、タスク命名、Git作業の完了報告・引き渡し | [apply-git-strategy](skills/apply-git-strategy/SKILL.md)と[Git操作の許可範囲](skills/apply-git-strategy/references/git-policy.md#git操作の許可範囲)。引き渡し前は[Git管理ファイル変更後・ステージ後の報告](skills/apply-git-strategy/references/git-policy.md#git管理ファイル変更後ステージ後の報告)の全項目を完成した本文と照合する |
-| コード・設定・スクリプトの作成や修正 | `write-safe-code-and-scripts`、`~/.agents/skills/write-safe-code-and-scripts/references/editing-policy.md` |
+| コード・設定・スクリプト（作業用の一時スクリプトを含む）の作成や修正 | `write-safe-code-and-scripts`、`~/.agents/skills/write-safe-code-and-scripts/references/editing-policy.md`。作成・修正後は提示や実行確認の前に`references/code-validation.md`と`references/languages.md`でlint・fmt・スタイルガイド照合まで完了する |
 | スキル・共通指示・dotfiles・個人ツールの改善に着手 | `~/.agents/skills/write-agent-instructions/references/context-policy.md`。継続時も作業前に現在日時を確認する |
 | スキルの設計・命名案の作成、AGENTS.md・スキル・Coding Agents向けhookの作成・編集、肥大化・重複・起動条件・配置の見直し | [write-agent-instructions](skills/write-agent-instructions/SKILL.md)の[編集前](skills/write-agent-instructions/references/design-principles.md#編集前)と[完了前](skills/write-agent-instructions/references/design-principles.md#完了前) |
 | 公開スキルのmain取り込み後、本人からのmerge完了報告後 | `write-agent-instructions`の端末への反映確認に従い、同期と常用版の確認まで行う |
