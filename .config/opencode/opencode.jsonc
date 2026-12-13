@@ -39,6 +39,14 @@
           "/home/honahuku/git/honahuku/mcp-servers/money-forward/dist/cli.js",
           "serve"
         ]
+      },
+      "nexuscard": {
+        "type": "local",
+        "command": [
+          "/home/honahuku/.local/share/mise/shims/node",
+          "/home/honahuku/git/honahuku/mcp-servers/nexuscard/dist/cli.js",
+          "serve"
+        ]
       }
     }
   }
