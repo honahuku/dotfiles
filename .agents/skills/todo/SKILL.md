@@ -56,8 +56,8 @@ description: 明示された勤怠打刻と休暇取得を記録し、勤怠サ�
 7. 手順5で取得したvaultの`daily/<YYYY-MM-DD>.md`を保存先にする。同日ノートが `daily/YYYY-MM/` に一つだけある場合はそのノートを更新する。編集前に必ず現在の内容を読み、手順5の引き継ぎと先頭の勤怠行・退勤行の更新を行う。既存の手書き内容と引き継いだ内容は保持する。
 8. 日次ノートの先頭を次の形式にする。値は取得した勤怠サマリーから埋める。
   ```md
-  YYYY-MM-DD (曜) HH:MM ｜ あと X.Xh（今月 X.X/Y.Yh・残 N日・Z.Zh不足/貯金）
-  HH:MM 退勤
+  YYYY-MM-DD HH:MM ｜ HH:MM 退勤 ｜ あと X.Xh
+  実働時間 X.X/Y.Yh ｜ 残 N日 ｜ +Z.Zh
   
   ## 明日の朝会メモ
   
@@ -79,7 +79,7 @@ description: 明示された勤怠打刻と休暇取得を記録し、勤怠サ�
 	  - 
   
   ```
-   `あと X.Xh` は `today_plan.remaining_work_minutes` を60で割り、小数点以下1桁で切り捨てる。今月の実績は `today_plan.actual_cumul`、目標は `target_hours`、残日数は `remaining_workdays`、ペース差は `today_plan.pace_diff` を使う。`Z.Zh` はペース差の絶対値を小数点以下1桁で表示し、正なら貯金、負なら不足とする。数値計算には `bc -l` を使う。退勤時刻は `today_plan.clock_out_estimate` をそのまま使い、値がなければ退勤行を生成せず理由を伝える。`planned_end_capped`・`core_time_floored`・`capped_12h`・`flex_carryover_hours` が該当する場合は、[check-kintai](../check-kintai/SKILL.md) Step Dの注記を退勤行へ付ける。
+   `あと X.Xh` は `today_plan.remaining_work_minutes` を60で割り、小数点以下1桁で切り捨てる。実働時間の実績は `today_plan.actual_cumul`、目標は `target_hours`、残日数は `remaining_workdays`、ペース差は `today_plan.pace_diff` を使う。ペース差は小数点以下1桁で表示し、正とゼロには `+`、負には `-` を付ける。数値計算には `bc -l` を使う。退勤時刻は `today_plan.clock_out_estimate` をそのまま使う。値がなければ1行目は `YYYY-MM-DD HH:MM` だけにし、退勤時刻と残り時間を省いて理由を伝える。`check-kintai` Step Dの注記は日次ノートに付けない。既存の旧形式の勤怠行・退勤行は、新形式の各行に更新する。
 9. 既存の本文は保持する。引数に明日の朝会メモがあれば見出しの下へ追記し、コピー元から引き継いだ内容は変更・削除しない。入力がなく、コピー元または既存の朝会メモもない場合だけ、空の見出しを残す。
 ## 対象外
 

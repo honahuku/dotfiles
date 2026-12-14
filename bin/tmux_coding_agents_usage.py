@@ -220,6 +220,8 @@ def _format_codex_claude_body(cache: dict[str, Any], config: dict[str, Any]) -> 
     summary = f"${total_usd:,.1f} ({ratio}%) / ${budget:,.1f}"
     date = dt.date.fromisoformat(today)
     days_in_month = calendar.monthrange(date.year, date.month)[1]
+    # 土日は残り平日数が減らないため、同じ月の中では基準額も進まない。
+    # 月〜金は当日分を含め、祝日も曜日どおりに数える。
     weekdays = [
         day
         for day in range(1, days_in_month + 1)
