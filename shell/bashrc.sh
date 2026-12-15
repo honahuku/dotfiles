@@ -197,6 +197,10 @@ unset kubectx_completion
 if command -v mise >/dev/null 2>&1; then
   eval "$(mise activate bash)"
 fi
+if [[ -f "$HOME/.config/dotfiles/host.sh" ]]; then
+  . "$HOME/.config/dotfiles/host.sh"
+fi
+
 if [[ -f "$HOME/.bashrc.local" ]]; then
   # 端末固有の設定はrepoに含まれない。
   # shellcheck source=/dev/null
