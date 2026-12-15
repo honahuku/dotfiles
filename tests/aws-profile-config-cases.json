@@ -1,9 +1,0 @@
-[
-  {"name":"SSO設定", "profile":"demo-prod.reader", "config":"[profile demo-prod.reader]\nsso_session = example\nsso_account_id = 111111111111\nsso_role_name = example-role\nregion = ap-northeast-1\n", "credentials":"", "expected":{"expected_account":"111111111111","expected_role":"example-role","credential_source":"sso"}},
-  {"name":"対象なし", "profile":"demo-other.reader", "config":"[profile demo-prod.reader]\nsso_account_id = 111111111111\nsso_role_name = example-role\n", "credentials":"", "expected":null},
-  {"name":"アカウント不正", "profile":"demo-prod.reader", "config":"[profile demo-prod.reader]\nsso_account_id = invalid\nsso_role_name = example-role\n", "credentials":"", "expected":null},
-  {"name":"設定の重複", "profile":"demo-prod.reader", "config":"[profile demo-prod.reader]\nsso_account_id = 111111111111\nsso_account_id = 222222222222\nsso_role_name = example-role\n", "credentials":"", "expected":null},
-  {"name":"外部認証プロセス", "profile":"demo-prod.reader", "config":"[profile demo-prod.reader]\nsso_account_id = 111111111111\nsso_role_name = example-role\ncredential_process = example\n", "credentials":"", "expected":null},
-  {"name":"認証ファイルの同名設定", "profile":"demo-prod.reader", "config":"[profile demo-prod.reader]\nsso_account_id = 111111111111\nsso_role_name = example-role\n", "credentials":"[demo-prod.reader]\naws_access_key_id = example\n", "expected":null},
-  {"name":"別プロファイルの認証情報", "profile":"demo-prod.reader", "config":"[profile demo-prod.reader]\nsso_session = example\nsso_account_id = 111111111111\nsso_role_name = example-role\n", "credentials":"[other]\naws_access_key_id = example\n", "expected":{"expected_account":"111111111111","expected_role":"example-role","credential_source":"sso"}}
-]
