@@ -9,6 +9,8 @@ on:
       - "mise.lock"
       - "mise-tasks/**"
       - ".config/mise/**"
+      - "hosts/nucbox-g3/aqua.yaml"
+      - "hosts/nucbox-g3/mise.toml"
       - ".github/workflows/mise.yml"
 
 permissions:
@@ -32,3 +34,17 @@ jobs:
         run: mise tasks ls --local --extended
       - name: Check TOML formatting
         run: mise fmt --check
+      - name: Install configured tools
+        env:
+          MISE_GLOBAL_CONFIG_FILE: ${{ github.workspace }}/.config/mise/config.toml
+        run: mise install
+      - name: Install visual explanation dependencies
+        env:
+          MISE_GLOBAL_CONFIG_FILE: ${{ github.workspace }}/.config/mise/config.toml
+        run: mise run visual-explainer:dependencies
+      - name: Install nucbox tools
+        env:
+          MISE_GLOBAL_CONFIG_FILE: ${{ github.workspace }}/.config/mise/config.toml
+        run: |
+          mise -C hosts/nucbox-g3 install
+          mise exec -- aqua -c hosts/nucbox-g3/aqua.yaml install
