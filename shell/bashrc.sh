@@ -122,6 +122,8 @@ alias py='python3'
 alias vi='nvim'
 alias vim='nvim'
 alias lg='lazygit'
+alias hostname='uname -a'
+alias un='uname -a'
 alias gp='git push -u origin HEAD'
 alias gpf='git push --force-with-lease --force-if-includes'
 alias nrlogin='codex mcp login newrelic'
@@ -198,4 +200,3 @@ fi
 # 子シェルの初期化を省略しないよう、.profile用の印はexportしない。
 # shellcheck disable=SC2034
 DOTFILES_SHELL_LOADED=1
-
