@@ -10,6 +10,7 @@ vendirは、その方法で選択したスキルに配布されるファイル�
 
 | 取得元 | 選んだ配布方法と範囲 |
 | --- | --- |
+| [nicobailon/visual-explainer](https://github.com/nicobailon/visual-explainer#install) | ネイティブスキルとして`plugins/visual-explainer/`一式 |
 | [mattpocock/skills](https://github.com/mattpocock/skills/blob/v1.3.2/README.md#installation-30-second-setup) | スキルを選択する`npx skills add`。選択したスキルのディレクトリ一式 |
 | [nanaism/yomiyasu](https://github.com/nanaism/yomiyasu/blob/v1.1.2/README.md#インストール) | 推奨される`npx skills add`。`skills/yomiyasu/`一式 |
 | [aws/agent-toolkit-for-aws](https://github.com/aws/agent-toolkit-for-aws#skills) | スキル導入用の`npx skills add`。選択したスキルのディレクトリ一式 |
