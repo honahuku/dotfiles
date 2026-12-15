@@ -1,0 +1,5 @@
+{"hook_event_name":"PreToolUse","cwd":"/private-sample","tool_input":{"cmd":"pwd","workdir":"/private-sample"},"reminder":false}
+{"hook_event_name":"PreToolUse","tool_input":{"cmd":"cat /private-sample/settings"},"reminder":true}
+{"hook_event_name":"PreToolUse","tool_input":{"file_path":"/private-sample/file"},"reminder":true}
+{"hook_event_name":"PostToolUse","tool_response":"private result","reminder":true}
+{"hook_event_name":"PostToolUse","tool_response":"ordinary result","reminder":false}
