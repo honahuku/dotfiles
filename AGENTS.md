@@ -1,5 +1,7 @@
 # dotfilesの作業指示
 
+- このリポジトリではNeovimプラグインとtasksコマンドを除き、原則としてテストを追加しない。Markdownの指示やmise設定はテストの保守負担に見合う品質保証が難しいため、検出はpre-commit / Lefthookを基本とする。Coding Agentsのhookは原則追加せず、必要な場合は既存の検査を呼び出す。
+
 - セットアップはリポジトリ直下の`mise.toml`・`mise-tasks.toml`から実行し、変更後も繰り返し実行できるよう冪等に保つ。Windows Terminalの設定は`hosts/windows/settings.json`のみを単一ファイルとして保持する。
 - 特定ホスト固有のツール・パッケージ・シェル設定は、共通ファイルへホスト名分岐を直書きせず、`hosts/<hostname>/`配下へ分離し、共通設定やタスクから対象ホスト分だけを読み込む。
 - `README.md`には`mise run setup`と`hosts/<hostname>/`の端末ごとの設定だけを書く。`docs/`は作成しない。それ以外にこのリポジトリの方針を`README.md`へ書く必要がある場合は、トグル（`<details><summary>`）へ追記する前に、その内容と方針を本人へ伝えて確認する。
