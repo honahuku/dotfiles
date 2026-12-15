@@ -4,13 +4,13 @@ on:
   push:
     branches: ["**"]
     paths:
-      - "mise*.toml"
-      - ".mise*.toml"
-      - "mise.lock"
-      - "mise-tasks/**"
-      - ".config/mise/**"
-      - "hosts/nucbox-g3/aqua.yaml"
-      - "hosts/nucbox-g3/mise.toml"
+      - "**/mise*"
+      - "**/mise*/**"
+      - "**/.mise*"
+      - "**/.mise*/**"
+      - "**/.config/mise/**"
+      - "**/aqua*"
+      - "**/aqua*/**"
       - ".github/workflows/mise.yml"
 
 permissions:
