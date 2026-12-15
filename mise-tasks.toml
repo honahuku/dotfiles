@@ -144,7 +144,7 @@ dir = "{{ config_root }}"
 vars.target = "{{ env.DOTFILES_SKILLS_TARGET | default(value=env.HOME ~ '/.agents/skills') }}"
 run = [
   '''set -eu
-skill_changes="$(git -C {{ config_root | quote }} status --porcelain -- .agents/skills)"
+skill_changes="$(git -c safe.directory={{ config_root | quote }} -C {{ config_root | quote }} status --porcelain -- .agents/skills)"
 if [ -n "$skill_changes" ]; then
   printf '%s\n' "$skill_changes" >&2
   printf '%s\n' 'vendir対象のスキルに未コミット変更があります。' >&2
