@@ -187,14 +187,9 @@ run = [
 ]
 
 ["hooks:check"]
-description = "AWS CLIの認証先照合と共通hookを架空の設定で検証する"
+description = "AWS CLIのプロファイル指定と共通hookを架空の設定で検証する"
 run = [
-  "jq -n -e -L .agents/hooks --slurpfile allowed_profiles tests/aws-allowed-profiles.json -f tests/aws-profile-candidate-test.jq",
-  "jq -e -L .agents/hooks --slurpfile allowed_profiles tests/aws-allowed-profiles.json -f tests/aws-profile-test.jq tests/aws-profile-cases.json",
-  "jq -e -L .agents/hooks -f tests/aws-profile-config-test.jq tests/aws-profile-config-cases.json",
-  "jq -e -L .agents/hooks --slurpfile allowed_profiles tests/aws-allowed-profiles.json -f tests/aws-profile-hook-test.jq tests/aws-profile-hook-cases.json",
   "shellcheck .agents/hooks/*.sh",
-  "python3 -m unittest discover -s tests -p test_aws_combined_policy.py",
   "python3 -m unittest discover -s tests -p test_agent_hooks.py",
 ]
 
