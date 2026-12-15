@@ -193,8 +193,9 @@ run = [
   "jq -e -L .agents/hooks --slurpfile allowed_profiles tests/aws-allowed-profiles.json -f tests/aws-profile-test.jq tests/aws-profile-cases.json",
   "jq -e -L .agents/hooks -f tests/aws-profile-config-test.jq tests/aws-profile-config-cases.json",
   "jq -e -L .agents/hooks --slurpfile allowed_profiles tests/aws-allowed-profiles.json -f tests/aws-profile-hook-test.jq tests/aws-profile-hook-cases.json",
-  "shellcheck .agents/hooks/aws-combined-guard.sh .agents/hooks/aws-profile-evidence.sh",
+  "shellcheck .agents/hooks/*.sh",
   "python3 -m unittest discover -s tests -p test_aws_combined_policy.py",
+  "python3 -m unittest discover -s tests -p test_agent_hooks.py",
 ]
 
 ["docs:tree"]
