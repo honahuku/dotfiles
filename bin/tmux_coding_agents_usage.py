@@ -3,10 +3,12 @@
 
 from __future__ import annotations
 
+import calendar
 import datetime as dt
 import json
 import math
 import os
+import select
 import shutil
 import subprocess
 import sys
@@ -40,13 +42,6 @@ def _is_finite_number(value: Any) -> bool:
         and not isinstance(value, bool)
         and math.isfinite(value)
     )
-
-
-def _format_pace_label(diff: int) -> str:
-    """ペース差を符号付きで表す。差が0でも「ペース通り」にはしない。"""
-    if diff == 0:
-        return "ペース +-0pt"
-    return f"ペース {diff:+d}pt"
 
 
 def _parse_iso_timestamp(value: Any) -> float | None:
@@ -178,17 +173,16 @@ def usd_to_jpy(
     return float(amount)
 
 
-def _budget_for_today(config: dict[str, Any]) -> float | None:
-    budget = config.get("monthly_budget_jpy")
+def _budget_for_date(config: dict[str, Any], today: str) -> float | None:
+    budget = config.get("monthly_budget_usd")
     if not _is_finite_number(budget):
         return None
-    today = _current_date(config)
     resolved_budget = float(budget)
     for override in config.get("budget_overrides", []):
         if not isinstance(override, dict):
             continue
         if override.get("start_date", "") <= today <= override.get("end_date", ""):
-            value = override.get("budget_jpy")
+            value = override.get("budget_usd")
             if _is_finite_number(value):
                 resolved_budget = max(resolved_budget, float(value))
     return resolved_budget
@@ -214,27 +208,70 @@ def _format_agy_opencode_body(
 
 
 def _format_codex_claude_body(cache: dict[str, Any], config: dict[str, Any]) -> str:
-    """月額予算の要約を円建て・アイコンなしで返す。"""
+    """月額予算の要約をドル建て・アイコンなしで返す。"""
     total_usd = cache.get("cost_usd")
-    fx_rate = cache.get("fx_rate")
-    if (
-        not _is_finite_number(total_usd)
-        or total_usd < 0
-        or not _is_finite_number(fx_rate)
-        or fx_rate <= 0
-    ):
-        return ""
-    budget_jpy = _budget_for_today(config)
-    if not _is_finite_number(budget_jpy) or budget_jpy <= 0:
-        return ""
-    total_jpy = usd_to_jpy(float(total_usd), float(fx_rate), _fx_fee_rate(config))
-    ratio = math.floor(total_jpy / budget_jpy * 100 + 0.5)
-    pace = cache.get("pace_percent")
-    summary = f"≈{_format_jpy(total_jpy)} / 上限 {_format_jpy(budget_jpy)} ({ratio}%"
-    if _is_finite_number(pace):
-        diff = ratio - math.floor(float(pace) + 0.5)
-        summary += f", {_format_pace_label(diff)}"
-    return f"{summary})"
+    if not _is_finite_number(total_usd) or total_usd < 0 or cache.get("stale"):
+        return "利用額不明"
+    today = _current_date(config)
+    budget = _budget_for_date(config, today)
+    if not _is_finite_number(budget) or budget <= 0:
+        return "利用額不明"
+    ratio = math.floor(total_usd / budget * 100 + 0.5)
+    summary = f"${total_usd:,.1f} ({ratio}%) / ${budget:,.1f}"
+    date = dt.date.fromisoformat(today)
+    days_in_month = calendar.monthrange(date.year, date.month)[1]
+    # 土日は残り平日数が減らないため、同じ月の中では基準額も進まない。
+    # 月〜金は当日分を含め、祝日も曜日どおりに数える。
+    weekdays = [
+        day
+        for day in range(1, days_in_month + 1)
+        if date.replace(day=day).weekday() < 5
+    ]
+    elapsed_weekdays = sum(day <= date.day for day in weekdays)
+    amount = total_usd - budget * elapsed_weekdays / len(weekdays)
+    diff = math.floor(abs(amount) / budget * 100 + 0.5)
+    direction = "under" if amount < 0 else "over" if amount > 0 else "on pace"
+    return f"{summary} | {direction} ${abs(amount):,.1f} ({diff}%)"
+
+
+def _read_codex_usage(config: dict[str, Any]) -> float:
+    aqua_config = config.get("codex_aqua_config")
+    if not isinstance(aqua_config, str) or not aqua_config:
+        raise RuntimeError("Codex configuration unavailable")
+    command = ["aqua", "-c", os.path.expanduser(aqua_config), "exec", "--", "codex", "app-server"]
+    requests = [
+        {"id": 1, "method": "initialize", "params": {"clientInfo": {"name": "usage", "version": "1"}}},
+        {"method": "initialized"},
+        {"id": 2, "method": "account/rateLimits/read"},
+    ]
+    with subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, bufsize=0) as process:
+        try:
+            assert process.stdin is not None and process.stdout is not None
+            for request in requests:
+                process.stdin.write((json.dumps(request) + "\n").encode())
+            process.stdin.flush()
+            deadline = time.monotonic() + 15
+            pending = b""
+            while time.monotonic() < deadline:
+                ready, _, _ = select.select([process.stdout], [], [], max(0, deadline - time.monotonic()))
+                if not ready:
+                    break
+                chunk = os.read(process.stdout.fileno(), 65536)
+                if not chunk:
+                    break
+                pending += chunk
+                while b"\n" in pending:
+                    line, pending = pending.split(b"\n", 1)
+                    response = json.loads(line)
+                    if response.get("id") == 2:
+                        credits = response["result"]["rateLimits"]["individualLimit"]["used"]
+                        value = Decimal(str(credits))
+                        if not value.is_finite() or value < 0:
+                            raise RuntimeError("Invalid Codex usage")
+                        return float((value * Decimal("0.04")).quantize(Decimal("0.01"), rounding="ROUND_CEILING"))
+        finally:
+            process.terminate()
+    raise RuntimeError("Codex usage unavailable")
 
 
 def _format_monthly_body(
@@ -392,7 +429,7 @@ def format_agy_status(
     if reset_at is not None and reset_at <= current:
         # リセット後に古い使用率を出し続けないため非表示にする。
         return ""
-    summary = f"{used_percent}%"
+    summary = f"{used_percent}% (5h)"
     if reset_at is None:
         return summary
     start_at = _parse_iso_timestamp(cache.get("start_time"))
@@ -404,7 +441,9 @@ def format_agy_status(
     remaining = reset_at - current
     if 0 < remaining <= window:
         elapsed_percent = math.floor((window - remaining) / window * 100 + 0.5)
-        summary += f" ({_format_pace_label(used_percent - elapsed_percent)})"
+        diff = used_percent - elapsed_percent
+        direction = "under" if diff < 0 else "over" if diff > 0 else "on pace"
+        summary += f" | {direction} {abs(diff)}pt"
     return summary
 
 
@@ -601,10 +640,6 @@ def _command_path(name: str) -> str:
     aqua_proxy = aqua_root / "bin" / name
     if aqua_proxy.is_file() and os.access(aqua_proxy, os.X_OK):
         return str(aqua_proxy)
-    if name == "tasks":
-        local_task = Path.home() / ".local/bin/tasks"
-        if local_task.is_file() and os.access(local_task, os.X_OK):
-            return str(local_task)
     return name
 
 
@@ -656,7 +691,7 @@ def _refresh(
         )
         _atomic_json(cache_path, preserved)
 
-    fx_rate = get_usd_jpy_rate(fx_path, today)
+    fx_rate = get_usd_jpy_rate(fx_path, today) if mode == "agy_opencode" else None
     if not _is_finite_number(fx_rate) or fx_rate <= 0:
         old_rate = old.get("fx_rate")
         fx_rate = (
@@ -695,12 +730,9 @@ def _refresh(
         )
         return
 
-    previous_pace = old.get("pace_percent") if old.get("month") == month else None
     try:
-        if fx_rate is None:
-            raise RuntimeError("USD/JPY rate unavailable")
         claude = _ccusage_monthly("claude", month, config, ["--mode", "calculate"])
-        codex = _ccusage_monthly("codex", month, config)
+        codex = _read_codex_usage(config or {})
     except (
         OSError,
         RuntimeError,
@@ -712,34 +744,20 @@ def _refresh(
         keep_previous()
         return
 
-    cache: dict[str, Any] = {
-        "mode": mode,
-        "month": month,
-        "cost_usd": claude + codex,
-        "fx_rate": fx_rate,
-        "pace_percent": previous_pace,
-        "updated_at": now,
-        "last_attempt_at": now,
-        "stale": False,
-        "error": False,
-    }
-    try:
-        work = _run_json([_command_path("tasks"), "work", "summary"])
-        target_hours = work.get("target_hours") if isinstance(work, dict) else None
-        cumulative_hours = (
-            work.get("cumulative_hours") if isinstance(work, dict) else None
-        )
-        if (
-            _is_finite_number(target_hours)
-            and _is_finite_number(cumulative_hours)
-            and target_hours > 0
-        ):
-            cache["pace_percent"] = math.floor(
-                cumulative_hours / target_hours * 100 + 0.5
-            )
-    except (OSError, RuntimeError, subprocess.TimeoutExpired, TypeError, ValueError):
-        cache["error"] = True
-    _atomic_json(cache_path, cache)
+    _atomic_json(
+        cache_path,
+        {
+            "mode": mode,
+            "month": month,
+            "cost_usd": claude + codex,
+            "codex_usd": codex,
+            "fx_rate": fx_rate,
+            "updated_at": now,
+            "last_attempt_at": now,
+            "stale": False,
+            "error": False,
+        },
+    )
 
 
 def _request_refresh(cache_path: Path, argument: str = "--refresh") -> None:
@@ -779,7 +797,7 @@ def _request_agy_refresh(cache_path: Path) -> None:
 def _has_valid_codex_claude_config(config: dict[str, Any] | None) -> bool:
     if not isinstance(config, dict):
         return False
-    budget = config.get("monthly_budget_jpy")
+    budget = config.get("monthly_budget_usd")
     if not _is_finite_number(budget) or budget <= 0:
         return False
     return _timezone_name(config) is not None
@@ -838,12 +856,17 @@ def main() -> int:
         age = time.time() - float(
             cache.get("last_attempt_at", cache.get("updated_at", 0))
         )
-        if age >= REFRESH_SECONDS:
+        retry_interval = 60 if cache.get("stale") else REFRESH_SECONDS
+        if age >= retry_interval or (mode == "codex_claude" and "cost_usd" not in cache):
             try:
                 _request_refresh(cache_path)
             except OSError:
                 pass
-        parts.append(_format_monthly_body(cache, config))
+        monthly = _format_monthly_body(cache, config)
+        if mode == "agy_opencode":
+            parts.insert(0, monthly)
+        else:
+            parts.append(monthly)
     print(combine_status_parts(parts))
     return 0
 

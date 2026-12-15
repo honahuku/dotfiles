@@ -1,0 +1,13 @@
+gui:
+  language: ja
+  mouseEvents: true
+  showBottomLine: true
+
+os:
+  copyToClipboardCmd: "printf '%s' {{text}} | win32yank.exe -i --crlf"
+  readFromClipboardCmd: "win32yank.exe -o --lf"
+  editPreset: nvim
+  open: "nvim --server $NVIM --remote-tab {{filename}}"
+
+git:
+  autoForwardBranches: none

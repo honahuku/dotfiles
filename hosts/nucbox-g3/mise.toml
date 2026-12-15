@@ -1,4 +1,7 @@
 # NucBox G3のホスト固有設定とパッケージを管理する。
+[tools]
+"github:sigoden/dufs" = "0.47.0"
+
 [dotfiles]
 "~/.config/opencode/AGENTS.md" = "../../.agents/AGENTS.md"
 "~/.config/opencode/opencode.jsonc" = "../../.config/opencode/opencode.jsonc"
@@ -7,6 +10,7 @@
 "~/.gemini/config/mcp_config.json" = "agy/mcp_config.json"
 "~/.gemini/config/skills.json" = "agy/skills.json"
 "~/.config/systemd/user/antigravity-cli-daemon.service" = "systemd/user/antigravity-cli-daemon.service"
+"~/.config/systemd/user/dufs.service" = "systemd/user/dufs.service"
 
 [tasks."opencode:check"]
 description = "OpenCodeの設定と配置先を確認する"
