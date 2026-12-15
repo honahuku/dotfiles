@@ -1,6 +1,6 @@
 ---
 name: troubleshoot-environment
-description: サービスや分散システムの障害をログ・メトリクスから調査するとき、hook拒否や実行制限、CLI・認証・PATH・シェル初期化・サンドボックスの不具合、設定や起動エラーの診断と再検証、添付・指定ファイルやWindows・WSL間の参照不一致、本人への手動依頼や不可逆操作の明示許可が必要なときに使う。
+description: サービスや分散システムの障害、CLIや依存関係のバージョンが古い原因や自動更新の停滞を調査するとき、hook拒否や実行制限、CLI・認証・PATH・シェル初期化・サンドボックスの不具合、設定や起動エラーの診断と再検証、添付・指定ファイルやWindows・WSL間の参照不一致、本人への手動依頼や不可逆操作の明示許可が必要なときに使う。
 ---
 
 # 環境・CLIの不具合調査
@@ -25,5 +25,6 @@ hookに拒否された直後は、作業を中断すると判断する前に[拒
 | Google Cloud project IDが不明 | `references/google-cloud-project-id.md` |
 | allowパターンと引用符の不一致 | `references/bash-allow-quote-variants.md` |
 | ログ・メトリクスを使うサービスや分散システムの障害調査 | `references/distributed-failure-investigation.md` |
+| 依存関係の古いバージョンや自動更新の停滞 | [依存関係の更新状況](references/distributed-failure-investigation.md#依存関係の更新状況) |
 
 本人に操作を依頼する場合は、`references/manual-operations.md`も確認し、実行済みの準備と未実行の本人操作を分ける。本人操作を依頼した後は、その完了報告を待って確認する。
