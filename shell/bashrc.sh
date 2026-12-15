@@ -136,7 +136,7 @@ alias gp='git push -u origin HEAD'
 alias gpf='git push --force-with-lease --force-if-includes'
 alias nrlogin='codex mcp login newrelic'
 alias wizlogin='codex mcp login wiz'
-alias awslogin=''
+unalias awslogin 2>/dev/null || :
 alias nsanlogin='codex mcp login notion-main'
 alias npologin='codex mcp login notion-helppage'
 alias riselogin='codex mcp login rize'
