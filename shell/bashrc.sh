@@ -128,16 +128,15 @@ if [[ -x /usr/bin/dircolors ]]; then
   alias ls='ls --color=auto'
 fi
 
-alias ll='ls -alF'
-alias la='ls -A'
-alias l='ls -CF'
 alias py='python3'
+alias vi='nvim'
 alias vim='nvim'
 alias lg='lazygit'
 alias gp='git push -u origin HEAD'
 alias gpf='git push --force-with-lease --force-if-includes'
 alias nrlogin='codex mcp login newrelic'
 alias wizlogin='codex mcp login wiz'
+alias awslogin=''
 alias nsanlogin='codex mcp login notion-main'
 alias npologin='codex mcp login notion-helppage'
 alias riselogin='codex mcp login rize'
