@@ -186,6 +186,17 @@ run = [
   """jq -e '.entries | length > 0 and all(.[]; (.path | startswith("/"))) and any(.[]; .path == "/home/honahuku/.agents/skills")' hosts/nucbox-g3/agy/skills.json""",
 ]
 
+["hooks:check"]
+description = "AWS CLIの認証先照合と共通hookを架空の設定で検証する"
+run = [
+  "jq -n -e -L .agents/hooks --slurpfile allowed_profiles tests/aws-allowed-profiles.json -f tests/aws-profile-candidate-test.jq",
+  "jq -e -L .agents/hooks --slurpfile allowed_profiles tests/aws-allowed-profiles.json -f tests/aws-profile-test.jq tests/aws-profile-cases.json",
+  "jq -e -L .agents/hooks -f tests/aws-profile-config-test.jq tests/aws-profile-config-cases.json",
+  "jq -e -L .agents/hooks --slurpfile allowed_profiles tests/aws-allowed-profiles.json -f tests/aws-profile-hook-test.jq tests/aws-profile-hook-cases.json",
+  "shellcheck .agents/hooks/aws-combined-guard.sh .agents/hooks/aws-profile-evidence.sh",
+  "python3 -m unittest discover -s tests -p test_aws_combined_policy.py",
+]
+
 ["docs:tree"]
 description = "README用のディレクトリ構成を表示する"
 tools = { "github:aquaproj/aqua" = "2.65.0" }
