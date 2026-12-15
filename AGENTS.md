@@ -1,6 +1,8 @@
 # dotfilesの作業指示
 
-- セットアップはリポジトリ直下の`mise.toml`・`mise-tasks.toml`から実行し、変更後も繰り返し実行できるよう冪等に保つ。Windows Terminalの設定は`hosts/windows/settings.json`のみを単一ファイルとして保持する。
+- セットアップはリポジトリ直下の`mise.toml`・`mise-tasks.toml`を入口とし、`mise run setup`は共通設定のみ、`mise run setup <hostname>`は共通設定と指定端末の固有設定をまとめて導入する。初回、設定変更後、再実行のいずれも同じ入口で完結し、別のbootstrapコマンドを必要としない基本設計とする。
+- セットアップは冪等に保ち、各管理対象の実際の状態を確認して差分がない処理は省く。dry-runや状態確認の失敗を差分なしと扱わず、変更や欠落を見落とさない。再発防止のためCIでも利用者と同じ入口で共通・端末別の初回導入と再実行を検証する。
+- Windows Terminalの設定は`hosts/windows/settings.json`のみを単一ファイルとして保持する。
 - 特定ホスト固有のツール・パッケージ・シェル設定は、共通ファイルへホスト名分岐を直書きせず、`hosts/<hostname>/`配下へ分離し、共通設定やタスクから対象ホスト分だけを読み込む。
 - `README.md`には`mise run setup`と`hosts/<hostname>/`の端末ごとの設定だけを書く。`docs/`は作成しない。それ以外にこのリポジトリの方針を`README.md`へ書く必要がある場合は、トグル（`<details><summary>`）へ追記する前に、その内容と方針を本人へ伝えて確認する。
 

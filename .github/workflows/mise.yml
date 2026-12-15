@@ -11,6 +11,16 @@ on:
       - "**/.config/mise/**"
       - "**/aqua*"
       - "**/aqua*/**"
+      - ".agents/**"
+      - "vendir*.yml"
+      - "shell/**"
+      - "bin/**"
+      - "hosts/**"
+      - ".config/**"
+      - ".bashrc"
+      - ".tmux.conf"
+      - "nvim/**"
+      - "README.md"
       - ".github/workflows/mise.yml"
 
 permissions:
@@ -64,15 +74,15 @@ jobs:
         env:
           MISE_YES: "1"
         run: mise run setup
-      - name: Run host bootstrap
-        env:
-          MISE_YES: "1"
-        run: mise -C "${{ matrix.host }}" bootstrap
       - name: Reapply common setup
         env:
           MISE_YES: "1"
         run: mise run setup
-      - name: Reapply host bootstrap
+      - name: Run common and host setup
         env:
           MISE_YES: "1"
-        run: mise -C "${{ matrix.host }}" bootstrap
+        run: mise run setup "${{ matrix.host }}"
+      - name: Reapply common and host setup
+        env:
+          MISE_YES: "1"
+        run: mise run setup "${{ matrix.host }}"
