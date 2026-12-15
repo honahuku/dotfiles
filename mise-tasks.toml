@@ -143,8 +143,14 @@ tools = { "github:aquaproj/aqua" = "2.65.0" }
 dir = "{{ config_root }}"
 vars.target = "{{ env.DOTFILES_SKILLS_TARGET | default(value=env.HOME ~ '/.agents/skills') }}"
 run = [
-  "git -C {{ config_root | quote }} diff --exit-code HEAD -- .agents/skills",
-  '''test -z "$(git -C {{ config_root | quote }} ls-files --others --exclude-standard -- .agents/skills)"''',
+  '''set -eu
+skill_changes="$(git -C {{ config_root | quote }} status --porcelain -- .agents/skills)"
+if [ -n "$skill_changes" ]; then
+  printf '%s\n' "$skill_changes" >&2
+  printf '%s\n' 'vendir対象のスキルに未コミット変更があります。' >&2
+  exit 1
+fi
+''',
   "aqua -c {{ config_root | quote }}/aqua.yaml exec -- vendir sync",
   '''set -eu
 status="$(mise dot status --json {{ vars.target | quote }})"
