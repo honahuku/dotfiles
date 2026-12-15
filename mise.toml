@@ -9,6 +9,7 @@ includes = ["mise-tasks.toml"]
 "~/.local/bin/tmux_coding_agents_usage.py" = "bin/tmux_coding_agents_usage.py"
 "~/.local/share/dotfiles/agents/skills" = { mode = "absent" }
 "~/.agents/skills" = ".agents/skills"
+"~/.local/share/dotfiles/skill-sets/node_modules" = ".agents/node_modules"
 "~/.config/mise/config.toml" = ".config/mise/config.toml"
 "~/.config/lazygit/config.yml" = ".config/lazygit/config.yml"
 "~/.lefthook-global.yml" = ".config/lefthook/global.yml"

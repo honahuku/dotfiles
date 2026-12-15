@@ -49,11 +49,20 @@ run = "aqua -c {{ config_root | quote }}/aqua.yaml exec -- uv sync --project .co
 ["setup:files"]
 description = "スキルを導入し、競合を確認して設定を配置・検査する"
 run = [
+  { task = "visual-explainer:dependencies" },
   { task = "skills:install" },
   { task = "setup:check" },
   "mise -C {{ config_root | quote }} dot apply --yes",
   { task = "setup:host-files" },
   { task = "agents:check" },
+]
+
+["visual-explainer:dependencies"]
+description = "図解の表示検査に使うNode.js依存をlockfileから導入する"
+dir = "{{ vars.public_root | default(value=config_root) }}"
+run = [
+  "env MISE_GLOBAL_CONFIG_FILE={{ vars.public_root | default(value=config_root) | quote }}/.config/mise/config.toml mise install node",
+  "env MISE_GLOBAL_CONFIG_FILE={{ vars.public_root | default(value=config_root) | quote }}/.config/mise/config.toml mise exec node -- npm ci --prefix .agents --ignore-scripts",
 ]
 
 ["setup:host-files"]
