@@ -10,9 +10,10 @@ hook_dir=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd) || deny
 [ -n "${HOME:-}" ] || deny
 event=$(cat) || deny
 allowed_profiles='[]'
-if [ "$#" -eq 1 ] && [ -r "$1" ]; then
+allowed_profiles_file=${1:-$HOME/.config/dotfiles/aws-allowed-profiles.json}
+if [ -r "$allowed_profiles_file" ]; then
   # 設定ファイルを読めない場合も、AWS以外の共通検査は実行する。
-  allowed_profiles=$(jq -cse 'if length == 1 and (.[0] | type == "array") then .[0] else [] end' "$1") || allowed_profiles='[]'
+  allowed_profiles=$(jq -cse 'if length == 1 and (.[0] | type == "array") then .[0] else [] end' "$allowed_profiles_file") || allowed_profiles='[]'
 fi
 evidence=$(printf '%s\n' "$event" | "$hook_dir/aws-profile-evidence.sh" "$allowed_profiles") || deny
 result=$(printf '%s\n' "$event" | jq -c -L "$hook_dir" \

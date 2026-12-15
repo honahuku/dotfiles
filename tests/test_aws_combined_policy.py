@@ -3,6 +3,7 @@
 import json
 import os
 import subprocess
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -11,6 +12,32 @@ HOOK_DIR = TEST_DIR.parent / ".agents/hooks"
 
 
 class CombinedPolicyTest(unittest.TestCase):
+    def test_missing_list_denies_aws_only(self):
+        with tempfile.TemporaryDirectory() as directory:
+            missing = Path(directory) / "missing.json"
+            for command, denied in (
+                ("aws sts get-caller-identity --profile demo-prod.reader", True),
+                ("git status --short", False),
+            ):
+                with self.subTest(command=command):
+                    result = subprocess.run(
+                        [str(HOOK_DIR / "aws-combined-guard.sh"), str(missing)],
+                        input=json.dumps(
+                            {"tool_name": "Bash", "tool_input": {"command": command}}
+                        ),
+                        text=True,
+                        capture_output=True,
+                        check=True,
+                    )
+                    decision = (
+                        json.loads(result.stdout)["hookSpecificOutput"][
+                            "permissionDecision"
+                        ]
+                        if result.stdout.strip()
+                        else "allow"
+                    )
+                    self.assertEqual(decision, "deny" if denied else "allow")
+
     def run_policy(self, event, evidence, environment):
         result = subprocess.run(
             [
