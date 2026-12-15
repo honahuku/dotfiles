@@ -1,0 +1,8 @@
+[
+  {"name": "empty", "text": "", "valid": true},
+  {"name": "lf", "text": "text\n", "valid": true},
+  {"name": "intentional blank line", "text": "text\n\n", "valid": true},
+  {"name": "crlf", "text": "text\r\n", "valid": true},
+  {"name": "missing newline", "text": "text", "valid": false},
+  {"name": "binary", "text": "binary\u0000", "valid": true}
+]

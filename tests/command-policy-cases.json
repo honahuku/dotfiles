@@ -1,0 +1,350 @@
+[
+  {
+    "name": "read-only CLI",
+    "input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "aws sts get-caller-identity"
+      }
+    },
+    "deny": false
+  },
+  {
+    "name": "destructive CLI",
+    "input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "aws s3 rm s3://example --recursive"
+      }
+    },
+    "deny": true
+  },
+  {
+    "name": "absolute executable",
+    "input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "/usr/local/bin/aws --version"
+      }
+    },
+    "deny": true
+  },
+  {
+    "name": "directory argument is not CLI execution",
+    "input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ls /tmp/aws-project"
+      }
+    },
+    "deny": false
+  },
+  {
+    "name": "text argument is not CLI execution",
+    "input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "printf '%s' aws"
+      }
+    },
+    "deny": false
+  },
+  {
+    "name": "read-only search for CLI names",
+    "input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "rg -n 'aws|terraform|kubectl' .codex/AGENTS.md"
+      }
+    },
+    "deny": false
+  },
+  {
+    "name": "read file with CLI name in path",
+    "input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "cat /tmp/example-aws-notes.md"
+      }
+    },
+    "deny": false
+  },
+  {
+    "name": "case insensitive",
+    "input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "AWS --version"
+      }
+    },
+    "deny": true
+  },
+  {
+    "name": "wrapped command",
+    "input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "env AWS_PROFILE=example aws sts get-caller-identity"
+      }
+    },
+    "deny": false
+  },
+  {
+    "name": "multiline",
+    "input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "pwd\naws --version"
+      }
+    },
+    "deny": true
+  },
+  {
+    "name": "cmd field",
+    "input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "cmd": "aws --version"
+      }
+    },
+    "deny": true
+  },
+  {
+    "name": "unrelated shell",
+    "input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git status --short"
+      }
+    },
+    "deny": false
+  },
+  {
+    "name": "read evidence",
+    "input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "cat /tmp/command-evidence.example/stdout.log"
+      }
+    },
+    "deny": false
+  },
+  {
+    "name": "MCP remains available",
+    "input": {
+      "tool_name": "mcp__aws__call",
+      "tool_input": {
+        "command": "aws sts get-caller-identity"
+      }
+    },
+    "deny": false
+  },
+  {
+    "name": "patch mentioning CLI",
+    "input": {
+      "tool_name": "apply_patch",
+      "tool_input": {
+        "command": "*** Begin Patch\n*** Add File: example.md\n+aws commands\n*** End Patch"
+      }
+    },
+    "deny": false
+  },
+  {
+    "name": "terraform guard regression",
+    "input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "terraform apply"
+      }
+    },
+    "deny": true
+  },
+  {
+    "name": "rm command is not blocked by the hook",
+    "input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "rm example"
+      }
+    },
+    "deny": false
+  },
+  {
+    "name": "trash function is not denied",
+    "input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "trash -r -- /tmp/example"
+      }
+    },
+    "deny": false
+  },
+  {
+    "name": "GIO trash move is not denied",
+    "input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "gio trash -- /tmp/example"
+      }
+    },
+    "deny": false
+  },
+  {
+    "name": "trash-put move is not denied",
+    "input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "trash-put /tmp/example"
+      }
+    },
+    "deny": false
+  },
+  {
+    "name": "xdg-trash move is not denied",
+    "input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "xdg-trash /tmp/example"
+      }
+    },
+    "deny": false
+  },
+  {
+    "name": "missing command",
+    "input": {
+      "tool_name": "Bash",
+      "tool_input": {}
+    },
+    "deny": false
+  },
+  {
+    "name": "terraform format",
+    "input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "terraform fmt -check"
+      }
+    },
+    "deny": false
+  },
+  {
+    "name": "terraform validate",
+    "input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "terraform validate"
+      }
+    },
+    "deny": false
+  },
+  {
+    "name": "terraform plan",
+    "input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "terraform plan"
+      }
+    },
+    "deny": false
+  },
+  {
+    "name": "kubectl read",
+    "input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "kubectl get pods"
+      }
+    },
+    "deny": false
+  },
+  {
+    "name": "kubectl local validation",
+    "input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "kubectl apply --dry-run=client -f manifests/dev.yaml"
+      }
+    },
+    "deny": true
+  },
+  {
+    "name": "absolute kubectl",
+    "input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "/usr/local/bin/kubectl version --client"
+      }
+    },
+    "deny": false
+  },
+  {
+    "name": "wrapped kubectl",
+    "input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "env KUBECONFIG=example kubectl get pods"
+      }
+    },
+    "deny": false
+  },
+  {
+    "name": "tfcmt may not launch Terraform",
+    "input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "tfcmt plan -- terraform plan"
+      }
+    },
+    "deny": true
+  },
+  {
+    "name": "command substitution",
+    "input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "printf \"%s\" \"$(kubectl get pods)\""
+      }
+    },
+    "deny": true
+  },
+  {
+    "name": "read command names as data",
+    "input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "rg -n 'terraform fmt|kubectl get' AGENTS.md"
+      }
+    },
+    "deny": false
+  },
+  {
+    "name": "tflint allowed",
+    "input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "tflint --chdir=terraform/env/dev"
+      }
+    },
+    "deny": false
+  },
+  {
+    "name": "manifest validation allowed",
+    "input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "kubeconform -strict manifests/dev.yaml"
+      }
+    },
+    "deny": false
+  },
+  {
+    "name": "CI logs allowed",
+    "input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "gh run view 123 --log"
+      }
+    },
+    "deny": false
+  }
+]
