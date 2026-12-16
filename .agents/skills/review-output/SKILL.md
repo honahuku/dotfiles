@@ -32,6 +32,7 @@ description: 文章・チャット応答の作成・修正・改善や、文書�
 | 応答の送信前・文書の保存前。短文、見出し、表、箇条書きも含む | `references/output-review.md`の主述・対象・修飾の確認 |
 | 文書・PR・コメント・Notion等の執筆前と送信前 | `references/output-review.md`の説明先をまたぐ重複チェック |
 | 引用元の記載、添付・ローカル資料や会話からの成果物作成 | `references/output-review.md`の参照資料と出力先の自己完結性 |
+| URLを含む応答や成果物の提示・送信・保存直前。Web検索の出典を含む | [記号・書式](references/output-policy.md#記号書式) |
 | 長文成果物の独立した確認 | `references/adversarial-review.md` |
 | 名前・用語の扱い、投稿先別の文体、確実性、全文提示とコードブロックの書式 | `~/.agents/skills/review-output/references/output-policy.md`の該当セクション |
 | 日本語の推敲 | `yomiyasu` |
