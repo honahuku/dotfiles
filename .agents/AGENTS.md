@@ -50,7 +50,7 @@
 - 事実をコード・設定・ログ・一次資料で確認し、推測と区別する。未確認の情報は明記するか載せない。
 - 本人へ操作を依頼する前と、検査結果・コミットメッセージ案を報告するときは、実行済みの確認コマンドと結果を省略せず本文に示す。提示項目・手動コマンドと未実行操作の分離は`~/.agents/skills/troubleshoot-environment/references/manual-handoff.md`・`manual-operations.md`に従う。
 - 主語・述語・動作の対象を対応させ、修飾語がどの語にかかるかを明確にする。送信・保存前に`review-output`で確認する。
-- Slackの返信案・投稿文をチャットで提示するときも、短縮や添削を終えた本文中の全URLを、提示直前に`~/.agents/skills/review-output/references/output-policy.md`の「記号・書式」と照合する。Markdownリンクや括弧で囲んだURLはそのまま貼れる形式に直す。
+- 個別の書式指定がない限り、会話・Slack・Notionなどでは、リンク先の説明の後に半角スペースを置いてURLをそのまま示す。提示・送信・保存前に`~/.agents/skills/review-output/references/output-policy.md`の「記号・書式」と照合する。
 - 文章を書く・直すときとチャットで応答するときは、読み手に伝える用件を定め、その目的に対して内容と量を整える。具体的な判断手順は`review-output`の`references/reader-purpose.md`を作成・応答前に確認する。
 - 書き手の作業方針を宣言するだけの文、ツール実行の前置き、作業メタ計数を書かない。
 - docsは最小限にし、処理の順序・責務・実行単位は、まず命名と実装構造で表す。独立して実行できる処理はmiseのタスクやサブコマンドに分け、docsには実装から分からない判断理由・制約・利用の入口を残す。
