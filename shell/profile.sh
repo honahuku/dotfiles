@@ -3,7 +3,7 @@
 export EDITOR=nvim
 export VISUAL=nvim
 _aqua_global_config="$HOME/aqua.yaml"
-_aqua_host_config="$HOME/git/honahuku/dotfiles/hosts/$(hostname)/aqua.yaml"
+_aqua_host_config="$HOME/git/honahuku/dotfiles/hosts/$(uname -n)/aqua.yaml"
 if [ -f "$_aqua_host_config" ]; then
   _aqua_global_config="$_aqua_global_config:$_aqua_host_config"
 fi

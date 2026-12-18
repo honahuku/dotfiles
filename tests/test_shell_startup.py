@@ -52,15 +52,17 @@ def test_aqua_global_config_includes_existing_host_config(tmp_path):
     checkout.symlink_to(ROOT, target_is_directory=True)
     fake_bin = tmp_path / "bin"
     fake_bin.mkdir()
-    hostname_command = fake_bin / "hostname"
+    uname_command = fake_bin / "uname"
 
     for hostname, host_config in (
         ("nucbox-g3", f":{checkout}/hosts/nucbox-g3/aqua.yaml"),
         ("L22132", f":{checkout}/hosts/L22132/aqua.yaml"),
         ("other-host", ""),
     ):
-        hostname_command.write_text(f"#!/bin/sh\nprintf '%s\\n' {hostname}\n")
-        hostname_command.chmod(0o755)
+        uname_command.write_text(
+            f'#!/bin/sh\nif [ "$1" = "-n" ]; then printf \'%s\\n\' {hostname}; else exec /usr/bin/uname "$@"; fi\n'
+        )
+        uname_command.chmod(0o755)
         env = {
             **os.environ,
             "HOME": str(home),
@@ -93,7 +95,7 @@ def test_ag_launches_agy_only_on_nucbox_g3(tmp_path):
     (home / ".bashrc").symlink_to(ROOT / ".bashrc")
     fake_bin = tmp_path / "bin"
     fake_bin.mkdir()
-    hostname_command = fake_bin / "hostname"
+    uname_command = fake_bin / "uname"
     agy_command = fake_bin / "agy"
     agy_command.write_text("#!/bin/sh\nprintf 'agy:%s\\n' \"$*\"\n")
     agy_command.chmod(0o755)
@@ -103,8 +105,10 @@ def test_ag_launches_agy_only_on_nucbox_g3(tmp_path):
         ("L22132", "none", ""),
         ("other-host", "none", ""),
     ):
-        hostname_command.write_text(f"#!/bin/sh\nprintf '%s\\n' {hostname}\n")
-        hostname_command.chmod(0o755)
+        uname_command.write_text(
+            f'#!/bin/sh\nif [ "$1" = "-n" ]; then printf \'%s\\n\' {hostname}; else exec /usr/bin/uname "$@"; fi\n'
+        )
+        uname_command.chmod(0o755)
         env = {
             **os.environ,
             "HOME": str(home),

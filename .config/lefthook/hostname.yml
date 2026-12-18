@@ -3,7 +3,7 @@ pre-commit:
     hostname-in-path:
       fail_text: "ステージ済みのパスに端末名が含まれているか、端末名を取得できません。"
       run: |
-        host_name="$(hostname)" || exit 1
+        host_name="$(uname -n)" || exit 1
         test -n "$host_name" || exit 1
         for path in {staged_files}; do
           case "$path" in *"$host_name"*) printf '%s\n' "$path"; exit 1 ;; esac
@@ -11,7 +11,7 @@ pre-commit:
     hostname-in-content:
       fail_text: "ステージ済みの内容に端末名が含まれているか、検査に失敗しました。"
       run: |
-        host_name="$(hostname)" || exit 1
+        host_name="$(uname -n)" || exit 1
         test -n "$host_name" || exit 1
         git --literal-pathspecs grep --cached --text --fixed-strings -l -e "$host_name" -- {staged_files}
         result=$?

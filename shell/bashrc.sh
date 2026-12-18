@@ -133,7 +133,7 @@ alias nsanlogin='codex mcp login notion-main'
 alias npologin='codex mcp login notion-helppage'
 alias riselogin='codex mcp login rize'
 
-_host_bashrc="$HOME/git/honahuku/dotfiles/hosts/$(hostname)/bashrc.sh"
+_host_bashrc="$HOME/git/honahuku/dotfiles/hosts/$(uname -n)/bashrc.sh"
 if [[ -f "$_host_bashrc" ]]; then
   . "$_host_bashrc"
 fi
