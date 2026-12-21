@@ -3,7 +3,7 @@
 export EDITOR=nvim
 export VISUAL=nvim
 _aqua_global_config="$HOME/aqua.yaml"
-_aqua_host_config="$HOME/git/honahuku/dotfiles/hosts/$(hostname)/aqua.yaml"
+_aqua_host_config="$HOME/git/honahuku/dotfiles/hosts/$(uname -n)/aqua.yaml"
 if [ -f "$_aqua_host_config" ]; then
   _aqua_global_config="$_aqua_global_config:$_aqua_host_config"
 fi
@@ -19,7 +19,7 @@ if [ "${CODEX_INTERNAL_ORIGINATOR_OVERRIDE:-}" = "Codex Desktop" ]; then
   export CODEX_HOME="$HOME/.codex"
 fi
 
-for _dotfiles_bin in "$HOME/.local/bin" "${AQUA_ROOT_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/aquaproj-aqua}/bin" "$HOME/.local/share/mise/shims" "$HOME/.opencode/bin"; do
+for _dotfiles_bin in "$HOME/.local/bin" "${AQUA_ROOT_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/aquaproj-aqua}/bin" "$HOME/.local/share/mise/shims"; do
   case ":${PATH:-}:" in
     *":$_dotfiles_bin:"*) ;;
     *) PATH="$_dotfiles_bin${PATH:+:$PATH}" ;;

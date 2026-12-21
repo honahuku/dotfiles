@@ -95,6 +95,8 @@ def deny_sensitive_commands_with_aws_verification($verified):
     and ($command | uses_search_preprocessor)
   ) then
     policy_deny("検索の前処理から外部コマンドを起動しない。禁止CLIを別のツールで代行しない。")
+  elif ($command | command_is("hostname")) then
+    policy_deny("hostnameコマンドは意図せずホスト名を書き換えるおそれがあるため禁止。ホスト名の確認には uname -n を使う。")
   elif (
     ($command | only_reading_arguments | not)
     and ($command | test("(?:^|[[:space:]])(?:--no-verify(?:[[:space:]]|$)|-c[[:space:]]+core\\.hooksPath=|LEFTHOOK(?:_EXCLUDE)?=|SKIP=)"))

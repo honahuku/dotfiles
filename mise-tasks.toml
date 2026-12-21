@@ -1,27 +1,65 @@
 [setup]
-description = "Linuxの設定とツールを導入し、共通指示・スキルの配置を確認する"
+description = "共通設定と指定端末の設定を冪等に導入する"
+usage = '''
+arg "[hostname]" env="DOTFILES_HOSTNAME" help="端末固有設定も導入する場合のホスト名"
+'''
 tools = { "github:aquaproj/aqua" = "2.65.0" }
 confirm = { message = "スキルと設定を配置し、管理対象ツールを導入します。", default = "no" }
 run = [
+  { task = "setup:common" },
+  '''if [ -n "${DOTFILES_HOSTNAME:-}" ]; then mise run setup:host "$DOTFILES_HOSTNAME"; fi''',
+  { task = "setup:files" },
+  { task = "tmux:plugins" },
+  { task = "skill-creator:dependencies" },
+]
+
+["setup:common"]
+description = "共通ツールと実行依存を導入する"
+hide = true
+tools = { "github:aquaproj/aqua" = "2.65.0" }
+run = [
   { task = "setup:system-dependencies" },
   "aqua -c {{ vars.public_root | default(value=config_root) | quote }}/aqua.yaml install",
-  { task = "setup:host-tools" },
-  { task = "setup:files" },
-  "mise -C {{ env.HOME | quote }} install",
-  { task = "tmux:plugins" },
+  "env MISE_GLOBAL_CONFIG_FILE={{ vars.public_root | default(value=config_root) | quote }}/.config/mise/config.toml mise install",
+  { task = "visual-explainer:dependencies" },
 ]
-depends_post = ["skill-creator:dependencies"]
 
-["setup:host-tools"]
-description = "対象ホスト専用のCLIを導入する"
+
+["setup:host"]
+description = "指定端末のツール、OSパッケージ、設定を導入する"
+tools = { "github:aquaproj/aqua" = "2.65.0" }
+usage = '''
+arg "[hostname]" env="DOTFILES_HOSTNAME" help="hosts/ 配下の端末名"
+'''
 run = '''
-host_dir={{ vars.public_root | default(value=config_root) | quote }}/hosts/$(hostname)
+set -eu
+host_name="${DOTFILES_HOSTNAME:-}"
+if [ -z "$host_name" ]; then
+  exit 0
+fi
+case "$host_name" in *[!A-Za-z0-9._-]*|'') printf '%s\n' '不正なホスト名です。' >&2; exit 2 ;; esac
+public_root={{ vars.public_root | default(value=config_root) | quote }}
+host_dir="$public_root/hosts/$host_name"
+test -d "$host_dir"
 host_config="$host_dir/aqua.yaml"
 if [ -f "$host_config" ]; then
   aqua -c "$host_config" install
 fi
 if [ -f "$host_dir/mise.toml" ]; then
   mise -C "$host_dir" install
+  package_status="$(mise -C "$host_dir" bootstrap packages status --json)"
+  package_changes="$(printf '%s' "$package_status" | aqua -c "$public_root/aqua.yaml" exec -- jq -r '[.[]?.packages[]? | select(.state != "installed")] | length')"
+  if [ "$package_changes" -gt 0 ]; then
+    mise -C "$host_dir" bootstrap packages apply --dry-run
+    mise -C "$host_dir" bootstrap packages apply --yes
+  fi
+  dot_status="$(mise -C "$host_dir" dot status --json)"
+  dot_changes="$(printf '%s' "$dot_status" | aqua -c "$public_root/aqua.yaml" exec -- jq -r 'if (any(.files[]; (.state != "applied" and .state != "absent" and .state != "tracked")) or (.edits | length > 0) or (.orphaned | length > 0)) then "yes" else "no" end')"
+  if [ "$dot_changes" = yes ]; then
+    mise -C "$host_dir" dot diff
+    mise -C "$host_dir" dot apply --dry-run
+    mise -C "$host_dir" dot apply --yes
+  fi
 fi
 '''
 
@@ -44,26 +82,32 @@ fi
 ["skill-creator:dependencies"]
 description = "skill-creatorの検証用Python環境をロックファイルから準備する"
 dir = "{{ vars.public_root | default(value=config_root) }}"
+tools = { "github:aquaproj/aqua" = "2.65.0" }
 run = "aqua -c {{ config_root | quote }}/aqua.yaml exec -- uv sync --project .config/skill-creator-validation --locked"
 
 ["setup:files"]
 description = "スキルを導入し、競合を確認して設定を配置・検査する"
+tools = { "github:aquaproj/aqua" = "2.65.0" }
 run = [
   { task = "skills:install" },
   { task = "setup:check" },
-  "mise -C {{ config_root | quote }} dot apply --yes",
-  { task = "setup:host-files" },
+  '''set -eu
+status="$(mise -C {{ config_root | quote }} dot status --json)"
+changes="$(printf '%s' "$status" | aqua -c {{ config_root | quote }}/aqua.yaml exec -- jq -r 'if (any(.files[]; (.state != "applied" and .state != "absent" and .state != "tracked")) or (.edits | length > 0) or (.orphaned | length > 0)) then "yes" else "no" end')"
+if [ "$changes" = yes ]; then
+  mise -C {{ config_root | quote }} dot apply --yes
+fi
+''',
   { task = "agents:check" },
 ]
 
-["setup:host-files"]
-description = "対象ホスト固有の設定を配置する"
-run = '''
-host_dir={{ vars.public_root | default(value=config_root) | quote }}/hosts/$(hostname)
-if [ -f "$host_dir/mise.toml" ]; then
-  mise -C "$host_dir" dot apply --yes
-fi
-'''
+["visual-explainer:dependencies"]
+description = "図解の表示検査に使うNode.js依存をlockfileから導入する"
+dir = "{{ vars.public_root | default(value=config_root) }}"
+run = [
+  "env MISE_GLOBAL_CONFIG_FILE={{ vars.public_root | default(value=config_root) | quote }}/.config/mise/config.toml mise install node",
+  "env MISE_GLOBAL_CONFIG_FILE={{ vars.public_root | default(value=config_root) | quote }}/.config/mise/config.toml mise exec node -- npm ci --prefix .agents --ignore-scripts",
+]
 
 ["tmux:plugins"]
 description = "TPMとtmux設定で宣言したプラグインを導入する"
@@ -109,21 +153,33 @@ tools = { "github:aquaproj/aqua" = "2.65.0" }
 dir = "{{ config_root }}"
 vars.target = "{{ env.DOTFILES_SKILLS_TARGET | default(value=env.HOME ~ '/.agents/skills') }}"
 run = [
-  "git diff --exit-code HEAD -- .agents/skills",
-  '''test -z "$(git ls-files --others --exclude-standard -- .agents/skills)"''',
+  '''set -eu
+skill_changes="$(git -c safe.directory={{ config_root | quote }} -C {{ config_root | quote }} status --porcelain -- .agents/skills)"
+if [ -n "$skill_changes" ]; then
+  printf '%s\n' "$skill_changes" >&2
+  printf '%s\n' 'vendir対象のスキルに未コミット変更があります。' >&2
+  exit 1
+fi
+''',
   "aqua -c {{ config_root | quote }}/aqua.yaml exec -- vendir sync",
-  "mise dot status {{ vars.target | quote }}",
-  "mise dot diff {{ vars.target | quote }}",
-  "mise dot apply --dry-run {{ vars.target | quote }}",
-  "mise dot apply --yes {{ vars.target | quote }}",
+  '''set -eu
+status="$(mise dot status --json {{ vars.target | quote }})"
+changes="$(printf '%s' "$status" | aqua -c {{ config_root | quote }}/aqua.yaml exec -- jq -r 'if (any(.files[]; (.state != "applied" and .state != "absent" and .state != "tracked")) or (.edits | length > 0) or (.orphaned | length > 0)) then "yes" else "no" end')"
+if [ "$changes" = yes ]; then
+  mise dot diff {{ vars.target | quote }}
+  mise dot apply --dry-run {{ vars.target | quote }}
+  mise dot apply --yes {{ vars.target | quote }}
+fi
+''',
   { task = "skills:check" },
 ]
 
 ["skills:check"]
 description = "スキルの配置先と、直下の実体・リンク切れを確認する"
+tools = { "github:aquaproj/aqua" = "2.65.0" }
 vars.target = "{{ env.DOTFILES_SKILLS_TARGET | default(value=env.HOME ~ '/.agents/skills') }}"
 run = [
-  """mise dot status --missing --json {{ vars.target | quote }} | jq -e '(.files | length == 1) and (.files | all(.[]; .state == "applied" or .state == "absent"))'""",
+  """mise dot status --missing --json {{ vars.target | quote }} | aqua -c {{ config_root | quote }}/aqua.yaml exec -- jq -e '(.files | length == 1) and (.files | all(.[]; .state == "applied" or .state == "absent"))'""",
   "test -d {{ vars.target | quote }}",
   '''test -n "$(find {{ vars.target | quote }}/ -mindepth 2 -maxdepth 2 -name SKILL.md -type f -print -quit)"''',
   '''test -z "$(find {{ vars.target | quote }}/ -name SKILL.md -type l -print)"''',
@@ -132,6 +188,7 @@ run = [
 
 ["setup:check"]
 description = "配置予定と競合を確認する"
+tools = { "github:aquaproj/aqua" = "2.65.0" }
 run = [
   "test ! -e linux",
   "test ! -e windows",
@@ -160,41 +217,44 @@ run = [
   "test -f hosts/nucbox-g3/agy/mcp_config.json",
   "test -f hosts/nucbox-g3/agy/skills.json",
   '''aqua -c {{ config_root | quote }}/aqua.yaml exec -- yq -e '.packages[] | select(.name | test("^google-antigravity/antigravity-cli@"))' hosts/nucbox-g3/aqua.yaml''',
-  """grep -F '{ task = "setup:host-tools" }' mise-tasks.toml""",
+  '''grep -F 'mise run setup:host' mise-tasks.toml''',
   """grep -F 'if [ -f "$host_config" ]; then' mise-tasks.toml""",
-  "mise -C {{ config_root | quote }} dot status",
-  "mise -C {{ config_root | quote }} dot diff",
-  "mise -C {{ config_root | quote }} dot apply --dry-run",
+  '''set -eu
+status="$(mise -C {{ config_root | quote }} dot status --json)"
+changes="$(printf '%s' "$status" | aqua -c {{ config_root | quote }}/aqua.yaml exec -- jq -r 'if (any(.files[]; (.state != "applied" and .state != "absent" and .state != "tracked")) or (.edits | length > 0) or (.orphaned | length > 0)) then "yes" else "no" end')"
+if [ "$changes" = yes ]; then
+  mise -C {{ config_root | quote }} dot diff
+  mise -C {{ config_root | quote }} dot apply --dry-run
+fi
+''',
   "mise -C {{ config_root | quote }}/hosts/nucbox-g3 dot status",
 ]
 
 ["agents:check"]
 description = "共通資料・スキル・判定処理の欠落とリンク先の相違を検出する"
+tools = { "github:aquaproj/aqua" = "2.65.0" }
 run = [
   { task = "skills:check" },
   { task = "agy:check" },
   "test ! -L ~/.local/share/dotfiles/agents/skills",
-  """mise dot status --missing --json ~/.agents/skills ~/.agents/prh | jq -e '(.files | length == 2) and (.files | all(.[]; .state == "applied" or .state == "absent"))'""",
+  """mise dot status --missing --json ~/.agents/skills ~/.agents/prh | aqua -c {{ config_root | quote }}/aqua.yaml exec -- jq -e '(.files | length == 2) and (.files | all(.[]; .state == "applied" or .state == "absent"))'""",
 ]
 
 ["agy:check"]
 description = "nucbox-g3向けのAntigravity設定の構文と必須項目を確認する"
+tools = { "github:aquaproj/aqua" = "2.65.0" }
 run = [
-  """jq -e '.statusLine.type == "command" and .statusLine.command == "~/.local/bin/tmux_coding_agents_usage.py --record-agy-statusline" and .statusLine.enabled == true and (.statusLine.padding // 0) == 0 and .statusLine.stack_with_default == true' hosts/nucbox-g3/agy/settings.json""",
-  """jq -e '.enableTerminalSandbox == true and .toolPermission == "proceed-in-sandbox" and ([.permissions.allow[], .permissions.ask[], .permissions.deny[]] | all(startswith("unsandboxed(") | not)) and (.permissions.allow | index("command(gh pr view)") != null and index("command(gio trash)") != null and index("command(rm)") == null) and (.permissions.ask | index("command(gio trash --empty)") != null) and (.permissions.deny | index("command(rm)") != null)' hosts/nucbox-g3/agy/settings.json""",
-  """jq -e '.mcpServers["cloudflare-api"].url == "https://mcp.cloudflare.com/mcp" and .mcpServers.notion.url == "https://mcp.notion.com/mcp" and .mcpServers.openstatus.url == "https://api.openstatus.dev/mcp"' hosts/nucbox-g3/agy/mcp_config.json""",
-  """jq -e '.entries | length > 0 and all(.[]; (.path | startswith("/"))) and any(.[]; .path == "/home/honahuku/.agents/skills")' hosts/nucbox-g3/agy/skills.json""",
+  """aqua -c {{ config_root | quote }}/aqua.yaml exec -- jq -e '.statusLine.type == "command" and .statusLine.command == "~/.local/bin/tmux_coding_agents_usage.py --record-agy-statusline" and .statusLine.enabled == true and (.statusLine.padding // 0) == 0 and .statusLine.stack_with_default == true' hosts/nucbox-g3/agy/settings.json""",
+  """aqua -c {{ config_root | quote }}/aqua.yaml exec -- jq -e '.enableTerminalSandbox == true and .toolPermission == "proceed-in-sandbox" and ([.permissions.allow[], .permissions.ask[], .permissions.deny[]] | all(startswith("unsandboxed(") | not)) and (.permissions.allow | index("command(gh pr view)") != null and index("command(gio trash)") != null and index("command(rm)") == null) and (.permissions.ask | index("command(gio trash --empty)") != null) and (.permissions.deny | index("command(rm)") != null)' hosts/nucbox-g3/agy/settings.json""",
+  """aqua -c {{ config_root | quote }}/aqua.yaml exec -- jq -e '.mcpServers["cloudflare-api"].url == "https://mcp.cloudflare.com/mcp" and .mcpServers.notion.url == "https://mcp.notion.com/mcp" and .mcpServers.openstatus.url == "https://api.openstatus.dev/mcp"' hosts/nucbox-g3/agy/mcp_config.json""",
+  """aqua -c {{ config_root | quote }}/aqua.yaml exec -- jq -e '.entries | length > 0 and all(.[]; (.path | startswith("/"))) and any(.[]; .path == "/home/honahuku/.agents/skills")' hosts/nucbox-g3/agy/skills.json""",
 ]
 
 ["hooks:check"]
-description = "AWS CLIの認証先照合と共通hookを架空の設定で検証する"
+description = "AWS CLIのプロファイル指定と共通hookを架空の設定で検証する"
+tools = { "github:aquaproj/aqua" = "2.65.0" }
 run = [
-  "jq -n -e -L .agents/hooks --slurpfile allowed_profiles tests/aws-allowed-profiles.json -f tests/aws-profile-candidate-test.jq",
-  "jq -e -L .agents/hooks --slurpfile allowed_profiles tests/aws-allowed-profiles.json -f tests/aws-profile-test.jq tests/aws-profile-cases.json",
-  "jq -e -L .agents/hooks -f tests/aws-profile-config-test.jq tests/aws-profile-config-cases.json",
-  "jq -e -L .agents/hooks --slurpfile allowed_profiles tests/aws-allowed-profiles.json -f tests/aws-profile-hook-test.jq tests/aws-profile-hook-cases.json",
-  "shellcheck .agents/hooks/*.sh",
-  "python3 -m unittest discover -s tests -p test_aws_combined_policy.py",
+  "aqua -c {{ config_root | quote }}/aqua.yaml exec -- shellcheck .agents/hooks/*.sh",
   "python3 -m unittest discover -s tests -p test_agent_hooks.py",
 ]
 

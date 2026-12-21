@@ -4,21 +4,55 @@ on:
   push:
     branches: ["**"]
     paths:
-      - "mise*.toml"
-      - ".mise*.toml"
-      - "mise.lock"
-      - "mise-tasks/**"
-      - ".config/mise/**"
+      - "**/mise*"
+      - "**/mise*/**"
+      - "**/.mise*"
+      - "**/.mise*/**"
+      - "**/.config/mise/**"
+      - "**/aqua*"
+      - "**/aqua*/**"
+      - ".agents/**"
+      - "vendir*.yml"
+      - "shell/**"
+      - "bin/**"
+      - "hosts/**"
+      - ".config/**"
+      - ".bashrc"
+      - ".tmux.conf"
+      - "nvim/**"
+      - "README.md"
       - ".github/workflows/mise.yml"
 
 permissions:
   contents: read
 
 jobs:
-  validate:
+  hosts:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    outputs:
+      matrix: ${{ steps.hosts.outputs.matrix }}
     steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - id: hosts
+        run: |
+          hosts=$(find hosts -mindepth 2 -maxdepth 2 -name mise.toml -printf '%h\n' | sort | jq -Rsc 'split("\n") | map(select(length > 0))')
+          echo "matrix=$hosts" >> "$GITHUB_OUTPUT"
+  setup:
+    needs: hosts
+    runs-on: ubuntu-latest
+    container: debian:13
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        host: ${{ fromJSON(needs.hosts.outputs.matrix) }}
+    steps:
+      - name: Install setup prerequisites
+        run: |
+          apt-get update
+          apt-get install -y ca-certificates curl git sudo
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
@@ -26,9 +60,29 @@ jobs:
         with:
           version: "2026.12.5"
           install: false
+      - name: Place checkout at the configured path
+        run: |
+          mkdir -p "$HOME/git/honahuku"
+          ln -s "$GITHUB_WORKSPACE" "$HOME/git/honahuku/dotfiles"
       - name: Validate task definitions
         run: mise tasks validate --json
       - name: List task sources
         run: mise tasks ls --local --extended
       - name: Check TOML formatting
         run: mise fmt --check
+      - name: Run common setup
+        env:
+          MISE_YES: "1"
+        run: mise run setup
+      - name: Reapply common setup
+        env:
+          MISE_YES: "1"
+        run: mise run setup
+      - name: Run common and host setup
+        env:
+          MISE_YES: "1"
+        run: mise run setup "${{ matrix.host }}"
+      - name: Reapply common and host setup
+        env:
+          MISE_YES: "1"
+        run: mise run setup "${{ matrix.host }}"

@@ -2,6 +2,17 @@ apiVersion: vendir.k14s.io/v1alpha1
 kind: Config
 # 取得履歴を浅く保ち、変更がない取得先は再取得しない。
 directories:
+  - path: .agents/skills/visual-explainer
+    contents:
+      - path: .
+        git:
+          url: https://github.com/nicobailon/visual-explainer.git
+          ref: main
+          depth: 1
+        includePaths:
+          - plugins/visual-explainer/**/*
+        newRootPath: plugins/visual-explainer
+        lazy: true
   - path: .agents/skills/grill-me
     contents:
       - path: .

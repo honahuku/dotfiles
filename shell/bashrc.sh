@@ -6,23 +6,13 @@ if command -v rg &>/dev/null; then
   alias grep='rg --color=auto'
 fi
 
-# ghの起動時間を抑えるため、認証済みリクエスト用のトークンを1時間キャッシュする。
-# 期限切れの更新はバックグラウンドで行い、次回のシェル起動から反映する。
+# 汎用トークンはghのアカウント選択を上書きするため、aqua専用の変数を使う。
+unset GITHUB_TOKEN
 if command -v gh &>/dev/null; then
-  _gh_token_cache="${XDG_CACHE_HOME:-$HOME/.cache}/gh_auth_token"
-  mkdir -p "$(dirname "$_gh_token_cache")"
-  if [[ -s "$_gh_token_cache" ]]; then
-    _gh_token="$(cat "$_gh_token_cache")"
-    export GITHUB_TOKEN="$_gh_token"
-    if [[ -z "$(find "$_gh_token_cache" -mmin -60 2>/dev/null)" ]]; then
-      (gh auth token 2>/dev/null >"$_gh_token_cache" &) 2>/dev/null
-    fi
-  else
-    _gh_token="$(gh auth token 2>/dev/null)"
-    export GITHUB_TOKEN="$_gh_token"
-    printf '%s' "$GITHUB_TOKEN" >"$_gh_token_cache"
+  if _aqua_github_token="$(env -u GH_TOKEN -u GITHUB_TOKEN gh auth token)"; then
+    export AQUA_GITHUB_TOKEN="$_aqua_github_token"
   fi
-  unset _gh_token_cache _gh_token
+  unset _aqua_github_token
 fi
 
 # Windows側のPATHと旧管理経路を継承すると、探索の遅延や管理版との競合が起きる。
@@ -128,21 +118,22 @@ if [[ -x /usr/bin/dircolors ]]; then
   alias ls='ls --color=auto'
 fi
 
-alias ll='ls -alF'
-alias la='ls -A'
-alias l='ls -CF'
 alias py='python3'
+alias vi='nvim'
 alias vim='nvim'
 alias lg='lazygit'
+alias hostname='uname -a'
+alias un='uname -a'
 alias gp='git push -u origin HEAD'
 alias gpf='git push --force-with-lease --force-if-includes'
 alias nrlogin='codex mcp login newrelic'
 alias wizlogin='codex mcp login wiz'
+unalias awslogin 2>/dev/null || :
 alias nsanlogin='codex mcp login notion-main'
 alias npologin='codex mcp login notion-helppage'
 alias riselogin='codex mcp login rize'
 
-_host_bashrc="$HOME/git/honahuku/dotfiles/hosts/$(hostname)/bashrc.sh"
+_host_bashrc="$HOME/git/honahuku/dotfiles/hosts/$(uname -n)/bashrc.sh"
 if [[ -f "$_host_bashrc" ]]; then
   . "$_host_bashrc"
 fi
@@ -209,4 +200,3 @@ fi
 # 子シェルの初期化を省略しないよう、.profile用の印はexportしない。
 # shellcheck disable=SC2034
 DOTFILES_SHELL_LOADED=1
-
