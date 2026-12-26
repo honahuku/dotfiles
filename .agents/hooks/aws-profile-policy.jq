@@ -29,4 +29,3 @@ def aws_hook_command:
   if .tool_name == "Bash" then .tool_input.command // ""
   elif .tool_name == "exec_command" or .tool_name == "functions.exec_command" then .tool_input.cmd // ""
   else "" end;
-

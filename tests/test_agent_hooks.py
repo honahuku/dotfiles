@@ -68,31 +68,6 @@ class AgentHookTest(unittest.TestCase):
                 result = run_hook(command, case["input"])
                 self.assertEqual(bool(result), case["deny"])
 
-    def test_command_policy_denies_hostname_and_allows_uname(self):
-        command = [
-            "jq",
-            "-cL",
-            str(HOOK_DIR),
-            'include "command-policy"; deny_sensitive_commands',
-        ]
-        for cmd in ("hostname", "hostname -s", "/bin/hostname", "uname -n && hostname"):
-            with self.subTest(deny=cmd):
-                event = {"tool_name": "Bash", "tool_input": {"command": cmd}}
-                result = run_hook(command, event)
-                self.assertEqual(
-                    result.get("hookSpecificOutput", {}).get("permissionDecision"),
-                    "deny",
-                )
-        for cmd in (
-            "uname -n",
-            "rg -n hostname .agents/",
-            "gh auth switch --hostname github.com",
-        ):
-            with self.subTest(allow=cmd):
-                event = {"tool_name": "Bash", "tool_input": {"command": cmd}}
-                result = run_hook(command, event)
-                self.assertEqual(result, {})
-
 
 if __name__ == "__main__":
     unittest.main()
