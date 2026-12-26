@@ -1,6 +1,13 @@
 apiVersion: vendir.k14s.io/v1alpha1
 directories:
 - contents:
+  - configDigest: 4546c799ecb665369e685eb5d8a1511b348728ea047fab9c503a150952d4e0c2
+    git:
+      commitTitle: 'feat: save pages to ~/.agents/diagrams by default (#145)...'
+      sha: 916b21212eac7ed002d00ef5dd12695099775521
+    path: .
+  path: .agents/skills/visual-explainer
+- contents:
   - configDigest: 6a52ddb6f3297a6886d3945622258995cad1d0de0c30e7febd45a368e549d73c
     git:
       commitTitle: 'implement-spec: comment the review reports on the PR (#1537)...'
@@ -376,11 +383,4 @@ directories:
       sha: 47dfc2ce969bf62acf8bc231198ade4bb02712e0
     path: .
   path: .agents/skills/wrangler
-- contents:
-  - configDigest: 4546c799ecb665369e685eb5d8a1511b348728ea047fab9c503a150952d4e0c2
-    git:
-      commitTitle: 'feat: save pages to ~/.agents/diagrams by default (#145)...'
-      sha: 916b21212eac7ed002d00ef5dd12695099775521
-    path: .
-  path: .agents/skills/visual-explainer
 kind: LockConfig
