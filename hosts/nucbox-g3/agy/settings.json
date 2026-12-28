@@ -115,7 +115,7 @@
     "enabled": true,
     "stack_with_default": true
   },
-  "toolPermission": "proceed-in-sandbox",
+  "toolPermission": "always-proceed",
   "trustedWorkspaces": [
     "/home/honahuku/git/honahuku",
     "/home/honahuku/sandbox",

@@ -29,6 +29,13 @@
         "serve"
       ]
     },
+    "tokyo-suido": {
+      "command": "/home/honahuku/.local/share/mise/shims/node",
+      "args": [
+        "/home/honahuku/git/honahuku/mcp-servers/tokyo-suido/dist/cli.js",
+        "serve"
+      ]
+    },
     "xpost": {
       "command": "uv",
       "args": [
