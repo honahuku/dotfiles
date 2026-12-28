@@ -8,6 +8,7 @@ Type=simple
 Environment=AGY_CLI_DISABLE_AUTO_UPDATE=1
 Environment=AQUA_GLOBAL_CONFIG=%h/aqua.yaml:%h/git/honahuku/dotfiles/hosts/nucbox-g3/aqua.yaml
 Environment=PATH=%h/.local/bin:%h/.local/share/aquaproj-aqua/bin:%h/.local/share/mise/shims:/usr/local/bin:/usr/bin:/bin
+ExecStartPre=/usr/lib/systemd/systemd-networkd-wait-online --timeout=30
 ExecStart=%h/.local/share/aquaproj-aqua/bin/agy remote-control serve
 Restart=on-failure
 RestartSec=10s
