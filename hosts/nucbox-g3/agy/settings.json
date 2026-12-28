@@ -1,5 +1,5 @@
 {
-  "agentMode": "",
+  "agentMode": "auto",
   "allowNonWorkspaceAccess": true,
   "colorScheme": "tokyo night",
   "enableTerminalSandbox": true,
