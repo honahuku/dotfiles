@@ -26,7 +26,7 @@
       "command(git reflog)",
       "command(git add)",
       "command(git checkout)",
-      "command(regex:git -C (?:/home/honahuku/(?:git|sandbox)|/tmp)/[A-Za-z0-9_./-]+ (?:status|diff|show|log|reflog|rev-parse|grep|ls-files|branch --list|worktree list)(?: [A-Za-z0-9_./:=~^-]+)*)",
+      "command(regex:git -C (?:/home/honahuku/(?:git|sandbox)|/tmp)/[A-Za-z0-9_./-]+ (?:status|diff|show|log|reflog|rev-parse|grep|ls-files|check-ignore|branch --list|worktree list)(?: [A-Za-z0-9_./:=~^-]+)*)",
       "command(regex:git -C (?:/home/honahuku/(?:git|sandbox)|/tmp)/[A-Za-z0-9_./-]+ add --(?: [A-Za-z0-9_./-]+)+)",
       "command(regex:git worktree add(?: -b [A-Za-z0-9_.-]+)? /tmp/[A-Za-z0-9_./-]+(?: [A-Za-z0-9_./-]+)?)",
       "command(gh pr view)",
