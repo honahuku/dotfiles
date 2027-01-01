@@ -1,6 +1,6 @@
 # NucBox G3のホスト固有設定とパッケージを管理する。
 [tools]
-"github:sigoden/dufs" = "0.48.0"
+"github:sigoden/dufs" = "0.49.0"
 
 [dotfiles]
 "~/.config/opencode/AGENTS.md" = "../../.agents/AGENTS.md"
