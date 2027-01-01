@@ -1,6 +1,6 @@
 [tools]
 "github:aquaproj/aqua" = "2.66.7"
-"github:jdx/mise" = "2026.12.16"
+"github:jdx/mise" = "2026.12.17"
 node = "24.24.0"
 bun = "1.5.0"
 go = "1.27.5"
